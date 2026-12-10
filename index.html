@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <!-- Подключаем Chart.js для графиков -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
@@ -84,10 +83,8 @@
         .limit-progress-fill.warning { background-color: var(--warning-color); }
         .limit-progress-fill.danger { background-color: var(--danger-color); }
         
-        /* --- Стили для статистики и графика --- */
         .back-btn { background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0; }
         
-        /* Контейнер для графика */
         .chart-container {
             position: relative;
             width: 100%;
@@ -101,7 +98,6 @@
         .stat-category-item:active { opacity: 0.7; }
         .stat-category-name { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px;}
         
-        /* Цветной кружок перед названием категории */
         .category-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 
         .stat-category-amount { font-weight: bold; font-size: 16px; }
@@ -126,6 +122,13 @@
         .modal-overlay.active { display: flex; }
         .modal-content { background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: slideUp 0.3s ease-out; max-height: 90vh; overflow-y: auto;}
         @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        /* Анимация для окна подтверждения */
+        @keyframes zoomIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .modal-header h2 { font-size: 20px; }
         .close-btn { background: none; border: none; font-size: 24px; color: var(--hint-color); cursor: pointer; }
@@ -182,20 +185,15 @@
             <div class="stat-row expense" onclick="openStatsCategory('expense')"><div><h2>Расходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
         </div>
         
-        <!-- 2 уровень: Категории + График -->
         <div id="stats-level-2" style="display: none;">
             <button class="back-btn" onclick="goBackToStats1()">← Назад</button>
             <div class="stat-title" id="stats-title-categories">Категории</div>
-            
-            <!-- Блок для графика -->
             <div class="chart-container">
                 <canvas id="myChart"></canvas>
             </div>
-            
             <div id="stats-categories-container"></div>
         </div>
 
-        <!-- 3 уровень: Детали -->
         <div id="stats-level-3" style="display: none;">
             <button class="back-btn" onclick="goBackToStats2()">← Назад</button>
             <div class="stat-title" id="stats-title-details">Детали</div>
@@ -227,7 +225,7 @@
         <div class="tab-item" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
-    <!-- МОДАЛЬНЫЕ ОКНА (без изменений) -->
+    <!-- МОДАЛЬНЫЕ ОКНА -->
     <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2 id="modal-title">Новая операция</h2><button class="close-btn" onclick="closeModal()">×</button></div>
@@ -257,6 +255,18 @@
         </div>
     </div>
 
+    <!-- НОВОЕ КРАСИВОЕ ОКНО ПОДТВЕРЖДЕНИЯ -->
+    <div class="modal-overlay" id="confirm-modal" onclick="closeConfirmOnOverlay(event)" style="align-items: center; justify-content: center;">
+        <div class="modal-content" style="border-radius: 20px; margin: 20px; padding: 24px; text-align: center; animation: zoomIn 0.2s ease-out; width: calc(100% - 40px); max-width: 350px;">
+            <h2 style="margin-bottom: 12px; font-size: 20px;">Вы уверены?</h2>
+            <p id="confirm-text" style="color: var(--hint-color); font-size: 15px; margin-bottom: 24px;">Вы действительно хотите удалить эту операцию?</p>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary" style="flex: 1;" onclick="closeConfirm()">Отмена</button>
+                <button class="btn btn-expense" style="flex: 1;" onclick="executeConfirm()">Удалить</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
@@ -272,9 +282,8 @@
         let currentOperationType = 'expense';
         let currentStatsType = null;
         let currentStatsCategory = null;
-        let chartInstance = null; // Переменная для хранения графика
+        let chartInstance = null;
 
-        // Красивая палитра для графика
         const CHART_COLORS = [
             '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', 
             '#FF9F40', '#C9CBCF', '#E7E9ED', '#76CF7D', '#F7464A'
@@ -388,21 +397,44 @@
             updateUI();
         }
 
+        // --- КРАСИВОЕ ПОДТВЕРЖДЕНИЕ ---
+        let confirmAction = null;
+
+        function showConfirm(text, action) {
+            document.getElementById('confirm-text').innerText = text;
+            confirmAction = action;
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirm-modal').classList.remove('active');
+            confirmAction = null;
+        }
+
+        function closeConfirmOnOverlay(event) {
+            if (event.target.id === 'confirm-modal') closeConfirm();
+        }
+
+        function executeConfirm() {
+            if (confirmAction) confirmAction();
+            closeConfirm();
+        }
+
         // --- УДАЛЕНИЕ ---
         function deleteOperation(id) {
-            if(confirm('Удалить?')) {
+            showConfirm('Удалить эту операцию?', () => {
                 let ops = getOperations().filter(item => item.id !== id);
                 saveOperations(ops);
                 updateUI();
-            }
+            });
         }
 
         function clearAllData() {
-            if(confirm('Удалить ВСЕ данные?')) {
+            showConfirm('Вы уверены, что хотите удалить ВСЕ данные? Это действие нельзя отменить.', () => {
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(LIMITS_KEY);
                 updateUI();
-            }
+            });
         }
 
         // --- СТАТИСТИКА И ГРАФИК ---
@@ -416,7 +448,7 @@
             title.innerText = type === 'income' ? 'Категории доходов' : 'Категории расходов';
             title.style.color = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
             
-            renderCategoryList(type); // Тут же рендерится и график
+            renderCategoryList(type);
         }
 
         function renderCategoryList(type) {
@@ -426,23 +458,20 @@
             
             if (ops.length === 0) { 
                 container.innerHTML = '<div class="empty-text">Нет операций</div>'; 
-                if (chartInstance) chartInstance.destroy(); // Уничтожаем старый график
+                if (chartInstance) chartInstance.destroy();
                 return; 
             }
 
-            // Считаем суммы по категориям
             const categories = {};
             ops.forEach(op => { categories[op.category] = (categories[op.category] || 0) + op.amount; });
 
             const sortedCats = Object.keys(categories).sort((a, b) => categories[b] - categories[a]);
 
-            // 1. Рендер списка с цветными точками
             sortedCats.forEach((cat, index) => {
                 const div = document.createElement('div');
                 div.className = 'stat-category-item';
                 div.onclick = () => openStatsDetails(cat);
                 
-                // Берем цвет из палитры по кругу
                 const color = CHART_COLORS[index % CHART_COLORS.length];
                 
                 div.innerHTML = `
@@ -457,26 +486,20 @@
                 container.appendChild(div);
             });
 
-            // 2. Рендер графика
             renderChart(sortedCats, categories);
         }
 
         function renderChart(labels, dataObj) {
             const ctx = document.getElementById('myChart').getContext('2d');
             
-            // Если график уже был, уничтожаем его перед созданием нового
             if (chartInstance) {
                 chartInstance.destroy();
             }
 
-            // Берем цвета для текущих категорий
             const bgColors = labels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
             
-            // Определяем цвет текста в зависимости от темы Telegram
-            const textColor = getComputedStyle(document.body).getPropertyValue('--text-color').trim();
-
             chartInstance = new Chart(ctx, {
-                type: 'doughnut', // Кольцевая диаграмма (выглядит современнее)
+                type: 'doughnut',
                 data: {
                     labels: labels,
                     datasets: [{
@@ -489,21 +512,15 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '70%', // Делает кольцо тоньше
+                    cutout: '70%',
                     plugins: {
-                        legend: {
-                            display: false // Скрываем стандартную легенду, так как у нас есть список снизу
-                        },
+                        legend: { display: false },
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
                                     let label = context.label || '';
-                                    if (label) {
-                                        label += ': ';
-                                    }
-                                    if (context.parsed !== null) {
-                                        label += context.parsed.toLocaleString('ru-RU') + ' ₽';
-                                    }
+                                    if (label) label += ': ';
+                                    if (context.parsed !== null) label += context.parsed.toLocaleString('ru-RU') + ' ₽';
                                     return label;
                                 }
                             }
@@ -546,7 +563,7 @@
             document.getElementById('stats-level-3').style.display = 'none'; 
             document.getElementById('stats-level-1').style.display = 'block'; 
             if (chartInstance) {
-                chartInstance.destroy(); // Очищаем график при выходе
+                chartInstance.destroy();
                 chartInstance = null;
             }
         }
@@ -580,7 +597,6 @@
             document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
 
-            // Лимиты
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
             
@@ -615,7 +631,6 @@
                 limitsSection.style.display = 'none';
             }
 
-            // Последние 5 операций
             const container = document.getElementById('home-list-container');
             container.innerHTML = '';
             if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
