@@ -13,8 +13,8 @@
             --button-text-color: var(--tg-theme-button-text-color, #ffffff);
             --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
             
-            --income-color: #34c759; /* Зеленый для доходов */
-            --expense-color: #ff3b30; /* Красный для расходов */
+            --income-color: #34c759;
+            --expense-color: #ff3b30;
             --danger-color: #ff3b30;
         }
 
@@ -24,174 +24,137 @@
             font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
-            padding-bottom: 80px; /* Место для нижнего меню */
+            padding-bottom: 80px;
             padding-top: env(safe-area-inset-top);
         }
 
-        /* --- Экраны --- */
+        /* --- Экраны (вкладки) --- */
         .screen {
             display: none;
             padding: 16px;
             animation: fadeIn 0.3s ease-out;
         }
-        .screen.active {
-            display: block;
-        }
+        .screen.active { display: block; }
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* --- Заголовок --- */
+        /* --- Заголовки --- */
         .header { margin-bottom: 24px; }
         .header h1 { font-size: 26px; font-weight: bold; margin-bottom: 4px; }
         .header p { color: var(--hint-color); font-size: 14px; }
 
-        /* --- Дашборд (Карточки) --- */
-        .dashboard {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 24px;
-        }
-        .card {
-            flex: 1;
-            padding: 16px;
-            border-radius: 16px;
-            background-color: var(--secondary-bg);
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+        /* --- Дашборд --- */
+        .dashboard { display: flex; gap: 12px; margin-bottom: 24px; }
+        .card { flex: 1; padding: 16px; border-radius: 16px; background-color: var(--secondary-bg); display: flex; flex-direction: column; gap: 8px; }
         .card-title { font-size: 12px; color: var(--hint-color); text-transform: uppercase; letter-spacing: 0.5px; }
         .card-amount { font-size: 20px; font-weight: bold; }
-        
         .card.income .card-amount { color: var(--income-color); }
         .card.expense .card-amount { color: var(--expense-color); }
 
-        /* --- Кнопки действий --- */
-        .action-buttons {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 32px;
-        }
+        /* --- Кнопки и списки на главной --- */
+        .action-buttons { display: flex; gap: 12px; margin-bottom: 32px; }
         .btn {
-            flex: 1;
-            padding: 14px;
-            border-radius: 12px;
-            border: none;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s;
+            flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; text-align: center;
         }
         .btn:active { opacity: 0.7; }
         .btn-income { background-color: var(--income-color); color: white; }
         .btn-expense { background-color: var(--expense-color); color: white; }
+        .btn-primary { background-color: var(--button-color); color: white; }
 
-        /* --- Список истории --- */
         .section-title { font-size: 18px; margin-bottom: 12px; font-weight: bold; }
         .expense-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px;
-            margin-bottom: 8px;
-            background-color: var(--secondary-bg);
-            border-radius: 12px;
-            animation: slideIn 0.3s ease-out forwards;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg);
+            border-radius: 12px; animation: slideIn 0.3s ease-out forwards;
         }
         .expense-info { display: flex; flex-direction: column; gap: 4px; }
         .expense-category { font-size: 12px; color: var(--hint-color); text-transform: capitalize; }
         .expense-amount { font-size: 16px; font-weight: bold; }
         .expense-amount.income { color: var(--income-color); }
         .expense-amount.expense { color: var(--expense-color); }
+        .expense-time { font-size: 11px; color: var(--hint-color); margin-top: 2px;}
         
-        .delete-btn {
-            background: none; border: none; color: var(--hint-color); font-size: 24px; cursor: pointer;
-        }
+        .delete-btn { background: none; border: none; color: var(--hint-color); font-size: 24px; cursor: pointer; }
         .delete-btn:active { color: var(--danger-color); }
         
         .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
 
+        /* --- Навигация внутри статистики --- */
+        .back-btn {
+            background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600;
+            display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0;
+        }
+        .stat-category-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px; margin-bottom: 8px; background-color: var(--secondary-bg);
+            border-radius: 12px; cursor: pointer;
+        }
+        .stat-category-item:active { opacity: 0.7; }
+        .stat-category-name { font-weight: 600; font-size: 16px; }
+        .stat-category-amount { font-weight: bold; font-size: 16px; }
+        
+        .stat-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px; border-radius: 16px; margin-bottom: 16px; color: white;
+            cursor: pointer;
+        }
+        .stat-row.income { background-color: var(--income-color); }
+        .stat-row.expense { background-color: var(--expense-color); }
+        .stat-row h2 { font-size: 20px; margin-bottom: 4px; }
+        .stat-row p { font-size: 14px; opacity: 0.9; }
+        
+        .stat-title { font-size: 20px; margin-bottom: 16px; font-weight: bold; }
+
         /* --- Нижнее меню --- */
         .tab-bar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            display: flex;
-            background-color: var(--bg-color);
-            border-top: 1px solid var(--secondary-bg);
-            padding-bottom: env(safe-area-inset-bottom); /* Учет челки снизу на iPhone */
-            z-index: 100;
+            position: fixed; bottom: 0; left: 0; width: 100%; display: flex;
+            background-color: var(--bg-color); border-top: 1px solid var(--secondary-bg);
+            padding-bottom: env(safe-area-inset-bottom); z-index: 100;
         }
         .tab-item {
-            flex: 1;
-            text-align: center;
-            padding: 12px 0;
-            font-size: 12px;
-            color: var(--hint-color);
-            cursor: pointer;
-            font-weight: 500;
+            flex: 1; text-align: center; padding: 12px 0; font-size: 12px;
+            color: var(--hint-color); cursor: pointer; font-weight: 500;
         }
         .tab-item.active { color: var(--button-color); }
 
-        /* --- Модальное окно (Форма) --- */
+        /* --- Модальное окно --- */
         .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: none;
-            align-items: flex-end;
-            z-index: 1000;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 1000;
         }
         .modal-overlay.active { display: flex; }
-        
         .modal-content {
-            background-color: var(--bg-color);
-            width: 100%;
-            border-radius: 20px 20px 0 0;
-            padding: 24px;
-            padding-bottom: calc(24px + env(safe-area-inset-bottom));
+            background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0;
+            padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
             animation: slideUp 0.3s ease-out;
         }
         @keyframes slideUp {
             from { transform: translateY(100%); }
             to { transform: translateY(0); }
         }
-        
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .modal-header h2 { font-size: 20px; }
         .close-btn { background: none; border: none; font-size: 24px; color: var(--hint-color); cursor: pointer; }
 
         .input-group { margin-bottom: 16px; }
         label { display: block; font-size: 14px; color: var(--hint-color); margin-bottom: 6px; }
         input, select {
-            width: 100%;
-            padding: 14px;
-            border-radius: 12px;
-            border: 1px solid var(--secondary-bg);
-            background-color: var(--secondary-bg);
-            color: var(--text-color);
-            font-size: 16px;
-            outline: none;
+            width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--secondary-bg);
+            background-color: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none;
         }
         input:focus, select:focus { border-color: var(--button-color); }
     </style>
 </head>
 <body>
 
-    <!-- ЭКРАН 1: ГЛАВНАЯ (Дашборд) -->
+    <!-- ЭКРАН 1: ГЛАВНАЯ -->
     <div id="screen-home" class="screen active">
         <div class="header">
             <h1>Привет, <span id="user-name">Пользователь</span>! 👋</h1>
-            <p>Вот ваш финансовый обзор на сегодня</p>
+            <p>Ваш финансовый обзор</p>
         </div>
 
         <div class="dashboard">
@@ -210,47 +173,81 @@
             <button class="btn btn-expense" onclick="openModal('expense')">- Расход</button>
         </div>
 
-        <div class="section-title">Последние операции</div>
-        <div id="list-container"></div>
+        <div class="section-title">Последние 5 операций</div>
+        <div id="home-list-container"></div>
     </div>
 
-    <!-- ЭКРАН 2: НАСТРОЙКИ -->
+    <!-- ЭКРАН 2: СТАТИСТИКА -->
+    <div id="screen-stats" class="screen">
+        <!-- 1 уровень: Выбор Доход/Расход -->
+        <div id="stats-level-1">
+            <div class="header">
+                <h1>Статистика 📊</h1>
+                <p>Детальный анализ ваших финансов</p>
+            </div>
+            <div class="stat-row income" onclick="openStatsCategory('income')">
+                <div>
+                    <h2>Доходы</h2>
+                    <p>Посмотреть по категориям</p>
+                </div>
+                <span style="font-size: 24px;">→</span>
+            </div>
+            <div class="stat-row expense" onclick="openStatsCategory('expense')">
+                <div>
+                    <h2>Расходы</h2>
+                    <p>Посмотреть по категориям</p>
+                </div>
+                <span style="font-size: 24px;">→</span>
+            </div>
+        </div>
+
+        <!-- 2 уровень: Список категорий -->
+        <div id="stats-level-2" style="display: none;">
+            <button class="back-btn" onclick="goBackToStats1()">← Назад</button>
+            <div class="stat-title" id="stats-title-categories">Категории</div>
+            <div id="stats-categories-container"></div>
+        </div>
+
+        <!-- 3 уровень: Детали категории -->
+        <div id="stats-level-3" style="display: none;">
+            <button class="back-btn" onclick="goBackToStats2()">← Назад</button>
+            <div class="stat-title" id="stats-title-details">Детали</div>
+            <div id="stats-details-container"></div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: НАСТРОЙКИ -->
     <div id="screen-settings" class="screen">
         <div class="header">
             <h1>Настройки ⚙️</h1>
             <p>Управление приложением</p>
         </div>
-        <div class="empty-text">Здесь будут настройки (пока в разработке)</div>
         <button class="btn btn-expense" style="margin-top: 20px;" onclick="clearAllData()">Очистить все данные</button>
     </div>
 
     <!-- НИЖНЕЕ МЕНЮ -->
     <div class="tab-bar">
-        <div class="tab-item active" onclick="switchTab('home')">Главная</div>
-        <div class="tab-item" onclick="switchTab('settings')">Настройки</div>
+        <div class="tab-item active" onclick="switchTab('home', this)">Главная</div>
+        <div class="tab-item" onclick="switchTab('stats', this)">Статистика</div>
+        <div class="tab-item" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО (Форма добавления) -->
+    <!-- МОДАЛЬНОЕ ОКНО -->
     <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="modal-title">Новая операция</h2>
                 <button class="close-btn" onclick="closeModal()">×</button>
             </div>
-
             <div class="input-group">
                 <label>Сумма</label>
                 <input type="number" id="amount" placeholder="0" inputmode="decimal">
             </div>
-
             <div class="input-group">
                 <label>Категория</label>
-                <select id="category">
-                    <!-- Опции будут меняться через JS в зависимости от типа -->
-                </select>
+                <select id="category"></select>
             </div>
-
-            <button class="btn" id="save-btn" onclick="saveOperation()" style="width: 100%; background-color: var(--button-color); color: white;">Записать</button>
+            <button class="btn" id="save-btn" onclick="saveOperation()" style="width: 100%;">Записать</button>
         </div>
     </div>
 
@@ -259,13 +256,16 @@
         tg.ready();
         tg.expand();
 
-        // Имя пользователя
         if (tg.initDataUnsafe?.user?.first_name) {
             document.getElementById('user-name').innerText = tg.initDataUnsafe.user.first_name;
         }
 
         const STORAGE_KEY = 'finance_operations_v2';
-        let currentOperationType = 'expense'; // 'income' или 'expense'
+        let currentOperationType = 'expense';
+        
+        // Переменные для навигации в статистике
+        let currentStatsType = null; // 'income' или 'expense'
+        let currentStatsCategory = null;
 
         // --- 1. РАБОТА С ДАННЫМИ ---
         function getOperations() {
@@ -277,16 +277,23 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
         }
 
-        // --- 2. НАВИГАЦИЯ ---
-        function switchTab(tabId) {
-            // Скрываем все экраны
+        function formatDateTime(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+
+        // --- 2. НАВИГАЦИЯ ПО ВКЛАДКАМ ---
+        function switchTab(tabId, element) {
             document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-            // Показываем нужный
             document.getElementById(`screen-${tabId}`).classList.add('active');
             
-            // Обновляем активную кнопку в меню
             document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
-            event.target.classList.add('active');
+            if (element) element.classList.add('active');
+
+            // Если зашли в статистику, сбрасываем её на 1 уровень
+            if (tabId === 'stats') {
+                goBackToStats1();
+            }
         }
 
         // --- 3. МОДАЛЬНОЕ ОКНО ---
@@ -318,7 +325,7 @@
                 `;
             }
 
-            document.getElementById('amount').value = ''; // Очистить поле
+            document.getElementById('amount').value = '';
             modal.classList.add('active');
         }
 
@@ -326,17 +333,16 @@
             document.getElementById('modal').classList.remove('active');
         }
 
-        // Закрытие по клику на темный фон
         function closeModalOnOverlay(event) {
             if (event.target.id === 'modal') closeModal();
         }
 
-        // --- 4. ДОБАВЛЕНИЕ ЗАПИСИ ---
+        // --- 4. ДОБАВЛЕНИЕ И УДАЛЕНИЕ ---
         function saveOperation() {
             const amount = parseFloat(document.getElementById('amount').value);
             const category = document.getElementById('category').value;
 
-            if (!amount || amount <= 0) return; // Простая защита
+            if (!amount || amount <= 0) return;
 
             const newOp = {
                 id: Date.now(),
@@ -354,15 +360,15 @@
             updateUI();
         }
 
-        // --- 5. УДАЛЕНИЕ ---
         function deleteOperation(id) {
-            let ops = getOperations();
-            ops = ops.filter(item => item.id !== id);
-            saveOperations(ops);
-            updateUI();
+            if(confirm('Удалить эту операцию?')) {
+                let ops = getOperations();
+                ops = ops.filter(item => item.id !== id);
+                saveOperations(ops);
+                updateUI();
+            }
         }
 
-        // Очистка всех данных (для настроек)
         function clearAllData() {
             if(confirm('Вы уверены, что хотите удалить все данные?')) {
                 localStorage.removeItem(STORAGE_KEY);
@@ -370,7 +376,106 @@
             }
         }
 
-        // --- 6. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА (РЕНДЕР) ---
+        // --- 5. ЛОГИКА СТАТИСТИКИ ---
+        function openStatsCategory(type) {
+            currentStatsType = type;
+            document.getElementById('stats-level-1').style.display = 'none';
+            document.getElementById('stats-level-2').style.display = 'block';
+            document.getElementById('stats-level-3').style.display = 'none';
+
+            const title = document.getElementById('stats-title-categories');
+            title.innerText = type === 'income' ? 'Категории доходов' : 'Категории расходов';
+            title.style.color = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
+
+            renderCategoryList(type);
+        }
+
+        function renderCategoryList(type) {
+            const ops = getOperations().filter(op => op.type === type);
+            const container = document.getElementById('stats-categories-container');
+            container.innerHTML = '';
+
+            if (ops.length === 0) {
+                container.innerHTML = '<div class="empty-text">Нет операций в этой категории</div>';
+                return;
+            }
+
+            // Группируем по категориям
+            const categories = {};
+            ops.forEach(op => {
+                if (!categories[op.category]) categories[op.category] = 0;
+                categories[op.category] += op.amount;
+            });
+
+            // Выводим
+            Object.keys(categories).sort().forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'stat-category-item';
+                div.onclick = () => openStatsDetails(cat);
+                
+                div.innerHTML = `
+                    <span class="stat-category-name">${cat}</span>
+                    <span class="stat-category-amount" style="color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">
+                        ${categories[cat].toLocaleString('ru-RU')} ₽
+                    </span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function openStatsDetails(category) {
+            currentStatsCategory = category;
+            document.getElementById('stats-level-2').style.display = 'none';
+            document.getElementById('stats-level-3').style.display = 'block';
+
+            const title = document.getElementById('stats-title-details');
+            title.innerText = `История: ${category}`;
+
+            renderCategoryDetails(currentStatsType, category);
+        }
+
+        function renderCategoryDetails(type, category) {
+            const ops = getOperations()
+                .filter(op => op.type === type && op.category === category)
+                .sort((a, b) => new Date(b.date) - new Date(a.date)); // Сначала новые
+
+            const container = document.getElementById('stats-details-container');
+            container.innerHTML = '';
+
+            if (ops.length === 0) {
+                container.innerHTML = '<div class="empty-text">Нет операций</div>';
+                return;
+            }
+
+            ops.forEach(op => {
+                const div = document.createElement('div');
+                div.className = 'expense-item';
+                
+                div.innerHTML = `
+                    <div class="expense-info">
+                        <span class="expense-category">${formatDateTime(op.date)}</span>
+                        <span class="expense-amount ${type}">${op.amount.toLocaleString('ru-RU')} ₽</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteOperation(${op.id})">×</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function goBackToStats1() {
+            document.getElementById('stats-level-2').style.display = 'none';
+            document.getElementById('stats-level-3').style.display = 'none';
+            document.getElementById('stats-level-1').style.display = 'block';
+        }
+
+        function goBackToStats2() {
+            document.getElementById('stats-level-3').style.display = 'none';
+            document.getElementById('stats-level-2').style.display = 'block';
+            // Перерисовываем категории, так как могли удалить операцию
+            renderCategoryList(currentStatsType);
+        }
+
+        // --- 6. ОБЩИЙ РЕНДЕР ---
         function updateUI() {
             const ops = getOperations();
             
@@ -383,12 +488,11 @@
                 else totalExpense += op.amount;
             });
 
-            // Выводим в карточки
             document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
 
-            // Рендерим список (новые сверху)
-            const container = document.getElementById('list-container');
+            // Рендерим список на главной (ТОЛЬКО ПОСЛЕДНИЕ 5)
+            const container = document.getElementById('home-list-container');
             container.innerHTML = '';
 
             if (ops.length === 0) {
@@ -396,7 +500,7 @@
                 return;
             }
 
-            const reversed = [...ops].reverse();
+            const reversed = [...ops].reverse().slice(0, 5); // Берем только 5 последних
 
             reversed.forEach((item, index) => {
                 const div = document.createElement('div');
@@ -410,6 +514,7 @@
                     <div class="expense-info">
                         <span class="expense-category">${item.category}</span>
                         <span class="expense-amount ${amountClass}">${sign}${item.amount.toLocaleString('ru-RU')} ₽</span>
+                        <span class="expense-time">${formatDateTime(item.date)}</span>
                     </div>
                     <button class="delete-btn" onclick="deleteOperation(${item.id})">×</button>
                 `;
@@ -417,7 +522,7 @@
             });
         }
 
-        // Инициализация при запуске
+        // Инициализация
         updateUI();
     </script>
 </body>
