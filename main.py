@@ -87,30 +87,28 @@ def get_db():
     finally: 
         conn.close()
 
-# --- ПРОВЕРКА INIT DATA (Исправленная) ---
+# --- ИДЕАЛЬНАЯ ПРОВЕРКА INIT DATA (по документации Telegram) ---
 def validate_telegram_data(init_data: str, bot_token: str):
     try:
-        parsed_data = dict(parse_qsl(init_data, strict_parsing=True))
+        parsed_data = dict(parse_qsl(init_data))
         if "hash" not in parsed_data:
             return None
-        received_hash = parsed_data.pop("hash")
+        hash_ = parsed_data.pop('hash')
         
-        data_check_parts = []
-        for key, value in sorted(parsed_data.items()):
-            if key in ["user", "chat", "sender", "receiver"]:
-                try:
-                    obj = json.loads(value)
-                    # Жесткая сериализация без пробелов, как требует Telegram
-                    value = json.dumps(obj, separators=(',', ':'), ensure_ascii=True)
-                except json.JSONDecodeError:
-                    pass
-            data_check_parts.append(f"{key}={value}")
-            
-        data_check_string = "\n".join(data_check_parts)
-        secret_key = hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
-        calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-
-        if calculated_hash == received_hash:
+        # Строгое формирование строки без изменения формата JSON
+        data_check_string = "\n".join(
+            f"{k}={v}" for k, v in sorted(parsed_data.items())
+        )
+        
+        # КЛЮЧ = "WebAppData", СООБЩЕНИЕ = bot_token
+        secret_key = hmac.new(
+            key=b"WebAppData", msg=bot_token.encode(), digestmod=hashlib.sha256
+        )
+        calculated_hash = hmac.new(
+            key=secret_key.digest(), msg=data_check_string.encode(), digestmod=hashlib.sha256
+        ).hexdigest()
+        
+        if calculated_hash == hash_:
             return parsed_data
         else:
             print(f"❌ ОШИБКА ХЕША. Длина токена: {len(bot_token)}")
@@ -128,6 +126,7 @@ def get_current_user(authorization: str = Header(None), db=Depends(get_db)):
     if not parsed_data:
         raise HTTPException(status_code=401, detail="Invalid init data")
         
+    # Парсим строку user, которую вернул parse_qsl
     user_data = json.loads(parsed_data.get("user", "{}"))
     if not user_data: 
         raise HTTPException(status_code=401, detail="No user")
