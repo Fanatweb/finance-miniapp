@@ -4,83 +4,328 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
     <style>
         :root {
             --bg-color: var(--tg-theme-bg-color, #ffffff);
             --text-color: var(--tg-theme-text-color, #000000);
             --hint-color: var(--tg-theme-hint-color, #999999);
             --button-color: var(--tg-theme-button-color, #2481cc);
+            --button-text-color: var(--tg-theme-button-text-color, #ffffff);
             --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
+            
             --income-color: #34c759;
             --expense-color: #ff3b30;
+            --warning-color: #ffcc00;
             --danger-color: #ff3b30;
+            --edit-color: #2481cc;
             --gold: #ffd700;
         }
 
         body.dark-theme {
-            --bg-color: #1c1c1e; --text-color: #ffffff; --hint-color: #8e8e93; --secondary-bg: #2c2c2e;
+            --bg-color: #1c1c1e;
+            --text-color: #ffffff;
+            --hint-color: #8e8e93;
+            --secondary-bg: #2c2c2e;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-color); padding-bottom: 80px; padding-top: env(safe-area-inset-top); transition: background 0.3s; }
-        
-        .screen { display: none; padding: 16px; animation: fadeIn 0.3s; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding-bottom: 80px;
+            padding-top: env(safe-area-inset-top);
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .screen { display: none; padding: 16px; animation: fadeIn 0.3s ease-out; }
         .screen.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-        
-        .header h1 { font-size: 24px; margin-bottom: 4px; }
-        .header p { color: var(--hint-color); font-size: 14px; margin-bottom: 20px; }
-        
-        .dashboard { display: flex; gap: 12px; margin-bottom: 20px; }
-        .card { flex: 1; padding: 16px; border-radius: 16px; background: var(--secondary-bg); cursor: pointer; transition: transform 0.1s; }
+
+        .header { margin-bottom: 24px; }
+        .header h1 { font-size: 26px; font-weight: bold; margin-bottom: 4px; }
+        .header p { color: var(--hint-color); font-size: 14px; }
+
+        .dashboard { display: flex; gap: 12px; margin-bottom: 24px; }
+        .card { flex: 1; padding: 16px; border-radius: 16px; background-color: var(--secondary-bg); display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: transform 0.1s; }
         .card:active { transform: scale(0.98); }
-        .card-title { font-size: 12px; color: var(--hint-color); text-transform: uppercase; }
-        .card-amount { font-size: 20px; font-weight: bold; margin-top: 4px; }
+        .card-title { font-size: 12px; color: var(--hint-color); text-transform: uppercase; letter-spacing: 0.5px; }
+        .card-amount { font-size: 20px; font-weight: bold; }
         .card.income .card-amount { color: var(--income-color); }
         .card.expense .card-amount { color: var(--expense-color); }
-        
-        .action-buttons { display: flex; gap: 12px; margin-bottom: 16px; }
-        .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; color: #fff; text-align: center; }
-        .btn:active { opacity: 0.8; }
-        .btn-income { background: var(--income-color); }
-        .btn-expense { background: var(--expense-color); }
-        .btn-primary { background: var(--button-color); color: white; }
-        
-        .banner { display: flex; justify-content: space-between; padding: 14px 16px; margin-bottom: 12px; border-radius: 16px; color: white; cursor: pointer; font-weight: 600; }
-        .bg-achieve { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-        .bg-shop { background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%); color: #000; }
-        
-        .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background: var(--bg-color); border-top: 1px solid var(--secondary-bg); padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
-        .tab-item { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--hint-color); cursor: pointer; }
-        .tab-item.active { color: var(--button-color); font-weight: 600; }
 
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 1000; }
-        .modal-overlay.active { display: flex; }
-        .modal-content { background: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: slideUp 0.3s; }
-        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .action-buttons { display: flex; gap: 12px; margin-bottom: 16px; }
+        .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; text-align: center; }
+        .btn:active { opacity: 0.7; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-income { background-color: var(--income-color); color: white; }
+        .btn-expense { background-color: var(--expense-color); color: white; }
+        .btn-primary { background-color: var(--button-color); color: white; }
+        .btn-secondary { background-color: var(--secondary-bg); color: var(--text-color); }
+
+        .backdate-banner {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px; margin-bottom: 24px; border-radius: 12px;
+            background-color: var(--secondary-bg); color: var(--button-color);
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            border: 1px dashed var(--button-color);
+        }
+        .backdate-banner:active { opacity: 0.7; }
+
+        .section-title { font-size: 18px; margin-bottom: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
         
+        .swipe-container { position: relative; overflow: hidden; border-radius: 12px; margin-bottom: 8px; background-color: var(--secondary-bg); }
+        .swipe-action { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; width: 100%; }
+        .swipe-action-edit { background-color: var(--edit-color); justify-content: flex-start; padding-left: 20px; }
+        .swipe-action-delete { background-color: var(--danger-color); justify-content: flex-end; padding-right: 20px; }
+
+        .expense-item { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 12px; background-color: var(--secondary-bg); border-radius: 12px; transition: transform 0.2s ease-out, background-color 0.2s; touch-action: pan-y; z-index: 1; cursor: pointer; }
+        .expense-item:active { background-color: #e5e5ea; }
+        .expense-info { display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+        .expense-category { font-size: 12px; color: var(--hint-color); text-transform: capitalize; display: flex; align-items: center; gap: 6px; }
+        .category-dot-small { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .expense-amount { font-size: 16px; font-weight: bold; }
+        .expense-amount.income { color: var(--income-color); }
+        .expense-amount.expense { color: var(--expense-color); }
+        .expense-time { font-size: 11px; color: var(--hint-color); margin-top: 2px;}
+        .delete-btn { background: none; border: none; color: var(--hint-color); font-size: 24px; cursor: pointer; }
+        .delete-btn:active { color: var(--danger-color); }
+        .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
+
+        .limits-container { margin-bottom: 24px; }
+        .limit-item { background-color: var(--secondary-bg); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
+        .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
+        .limit-sub-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--hint-color); margin-bottom: 6px; }
+        .limit-progress-bg { height: 6px; background-color: rgba(0,0,0,0.1); border-radius: 3px; overflow: hidden; }
+        .limit-progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; background-color: var(--income-color); }
+        .limit-progress-fill.warning { background-color: var(--warning-color); }
+        .limit-progress-fill.danger { background-color: var(--danger-color); }
+        
+        .back-btn { background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0; }
+        .chart-container { position: relative; width: 100%; height: 250px; margin-bottom: 24px; display: flex; justify-content: center; }
+        .stat-category-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; cursor: pointer; }
+        .stat-category-item:active { opacity: 0.7; }
+        .stat-category-name { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px;}
+        .category-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+        .stat-category-amount { font-weight: bold; font-size: 16px; }
+        
+        .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: 16px; margin-bottom: 16px; color: white; cursor: pointer; }
+        .stat-row.income { background-color: var(--income-color); }
+        .stat-row.expense { background-color: var(--expense-color); }
+        .stat-row h2 { font-size: 20px; margin-bottom: 4px; }
+        .stat-row p { font-size: 14px; opacity: 0.9; }
+        .stat-title { font-size: 20px; margin-bottom: 16px; font-weight: bold; }
+
+        .settings-section { background-color: var(--secondary-bg); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+        .settings-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1); font-size: 16px; }
+        .settings-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .settings-item:first-child { padding-top: 0; }
+        .settings-btn { background: none; border: none; color: var(--button-color); font-weight: 600; cursor: pointer; font-size: 15px; }
+
+        .mode-switch { display: flex; background-color: var(--secondary-bg); border-radius: 8px; padding: 4px; margin-top: 8px; }
+        .mode-btn { flex: 1; padding: 8px; border-radius: 6px; border: none; background: transparent; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--hint-color); transition: all 0.2s; }
+        .mode-btn.active { background-color: var(--bg-color); color: var(--text-color); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        .category-list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; }
+        .category-info { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+        .category-color-preview { width: 24px; height: 24px; border-radius: 50%; }
+        .color-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .color-option { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .color-option.selected { border-color: var(--text-color); transform: scale(1.1); }
+
+        .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background-color: var(--bg-color); border-top: 1px solid var(--secondary-bg); padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
+        .tab-item { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--hint-color); cursor: pointer; font-weight: 500; }
+        .tab-item.active { color: var(--button-color); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: slideUp 0.3s ease-out; max-height: 90vh; overflow-y: auto;}
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes zoomIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { font-size: 20px; }
+        .close-btn { background: none; border: none; font-size: 24px; color: var(--hint-color); cursor: pointer; }
         .input-group { margin-bottom: 16px; }
         label { display: block; font-size: 14px; color: var(--hint-color); margin-bottom: 6px; }
-        input, select { width: 100%; padding: 14px; border-radius: 12px; border: none; background: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none; }
-        
-        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--secondary-bg); border-radius: 12px; margin-bottom: 8px; }
-        .shop-btn { padding: 8px 14px; border-radius: 10px; border: none; font-weight: bold; background: #ffd700; cursor: pointer; color: #000; }
-        .shop-btn.owned { background: var(--income-color); color: white; }
-        .shop-btn.disabled-feature { background: transparent; border: 1px solid var(--hint-color); color: var(--text-color); }
-        
+        input, select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--secondary-bg); background-color: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none; }
+        input:focus, select:focus { border-color: var(--button-color); }
+        input[type="datetime-local"] { -webkit-appearance: none; }
+
+        /* --- ДОСТИЖЕНИЯ --- */
+        .achievements-banner {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; margin-bottom: 12px; border-radius: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; cursor: pointer; font-weight: 600;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            transition: transform 0.2s;
+        }
+        .achievements-banner:active { transform: scale(0.98); }
+        .achievements-banner .badge-count {
+            background: rgba(255,255,255,0.25); padding: 4px 10px;
+            border-radius: 20px; font-size: 13px;
+        }
+
+        .shop-banner {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; margin-bottom: 24px; border-radius: 16px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%);
+            color: #000; cursor: pointer; font-weight: 600;
+            box-shadow: 0 4px 12px rgba(255, 165, 0, 0.3);
+            transition: transform 0.2s;
+        }
+        .shop-banner:active { transform: scale(0.98); }
+        .shop-banner .coins-count {
+            background: rgba(0,0,0,0.15); padding: 4px 10px;
+            border-radius: 20px; font-size: 13px;
+        }
+
+        .achievement-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px; margin-bottom: 10px;
+            background-color: var(--secondary-bg); border-radius: 14px;
+            opacity: 0.6; transition: opacity 0.3s;
+        }
+        .achievement-item.unlocked { opacity: 1; }
+        .achievement-item.secret-locked .achievement-title { color: var(--hint-color); font-style: italic; }
+        .achievement-icon {
+            font-size: 28px; width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; background: rgba(0,0,0,0.05); flex-shrink: 0;
+        }
+        .achievement-item.unlocked .achievement-icon {
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            animation: pop 0.4s ease;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.6); }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        .achievement-body { flex: 1; min-width: 0; }
+        .achievement-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+        .achievement-desc { font-size: 12px; color: var(--hint-color); margin-bottom: 6px; }
+        .achievement-progress-bg {
+            height: 5px; background: rgba(0,0,0,0.1);
+            border-radius: 3px; overflow: hidden;
+        }
+        .achievement-progress-fill {
+            height: 100%; background: var(--button-color);
+            border-radius: 3px; transition: width 0.4s ease;
+        }
+        .achievement-item.unlocked .achievement-progress-fill {
+            background: var(--income-color);
+        }
+        .achievement-status { font-size: 12px; color: var(--hint-color); white-space: nowrap; }
+        .achievement-item.unlocked .achievement-status { color: var(--income-color); font-weight: 600; }
+        .achievement-reward { font-size: 11px; color: var(--gold); font-weight: 700; }
+
+        .achievement-toast {
+            position: fixed; top: calc(20px + env(safe-area-inset-top));
+            left: 50%; transform: translateX(-50%) translateY(-120px);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 14px 20px; border-radius: 16px;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+            z-index: 2000; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: calc(100% - 32px);
+        }
+        .achievement-toast.show { transform: translateX(-50%) translateY(0); }
+        .achievement-toast .toast-icon { font-size: 28px; }
+        .achievement-toast .toast-text { font-size: 14px; }
+        .achievement-toast .toast-text b { display: block; font-size: 15px; margin-bottom: 2px; }
+
+        /* --- МАГАЗИН --- */
+        .shop-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 16px; margin-bottom: 10px;
+            background-color: var(--secondary-bg); border-radius: 14px;
+        }
+        .shop-icon {
+            font-size: 26px; width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; background: rgba(0,0,0,0.05); flex-shrink: 0;
+        }
+        .shop-body { flex: 1; min-width: 0; }
+        .shop-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+        .shop-desc { font-size: 12px; color: var(--hint-color); }
+        .shop-buy-btn {
+            padding: 8px 14px; border-radius: 10px; border: none;
+            font-weight: 700; font-size: 13px; cursor: pointer;
+            background: linear-gradient(135deg, #ffd700, #ffb700); color: #000;
+            white-space: nowrap;
+        }
+        .shop-buy-btn:disabled {
+            background: var(--hint-color); color: var(--bg-color);
+            opacity: 0.5; cursor: not-allowed;
+        }
+        .shop-buy-btn.owned {
+            background: var(--income-color); color: white;
+        }
+        .shop-buy-btn.disabled-feature {
+            background: var(--secondary-bg); color: var(--text-color);
+            border: 1px solid var(--hint-color);
+        }
+        .coins-balance {
+            display: flex; align-items: center; gap: 8px;
+            padding: 16px; margin-bottom: 20px; border-radius: 16px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%);
+            color: #000; font-weight: 700; font-size: 22px;
+        }
+        .coins-balance small { font-size: 13px; font-weight: 600; opacity: 0.7; }
+
+        /* Бейджи на главной */
+        .gold-frame {
+            display: inline-block; padding: 2px 8px; border-radius: 20px;
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            color: #000; font-size: 11px; font-weight: 700; margin-left: 6px;
+        }
+        .pro-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white; font-size: 11px; font-weight: 700; margin-left: 6px;
+        }
+        .test-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 20px;
+            background: linear-gradient(135deg, #ff3b30, #ff9500);
+            color: white; font-size: 11px; font-weight: 700; margin-left: 6px;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+
         .hidden-amount { letter-spacing: 2px; }
-        .test-badge { font-size: 10px; background: red; color: white; padding: 2px 6px; border-radius: 10px; margin-left: 6px; }
-        .gold-frame { font-size: 10px; background: gold; color: black; padding: 2px 6px; border-radius: 10px; margin-left: 6px; }
+
+        /* Тестовые кнопки */
+        .test-panel {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+        }
+        .test-panel button {
+            padding: 8px 12px; border-radius: 10px; border: none;
+            font-weight: 600; font-size: 13px; cursor: pointer;
+            background: var(--secondary-bg); color: var(--text-color);
+        }
+        .test-panel button:active { opacity: 0.7; }
+        
+        .test-toggle-btn {
+            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--danger-color); 
+            background: transparent; color: var(--danger-color); font-weight: 600; margin-top: 10px;
+        }
     </style>
 </head>
 <body>
 
-    <!-- ГЛАВНАЯ -->
+    <!-- ЭКРАН 1: ГЛАВНАЯ -->
     <div id="screen-home" class="screen active">
         <div class="header">
             <h1>Привет, <span id="user-name">Пользователь</span><span id="user-badges"></span>! 👋</h1>
-            <p>Локальное хранилище</p>
+            <p>Ваш финансовый обзор</p>
         </div>
+
         <div class="dashboard">
             <div class="card income" onclick="toggleBalanceVisibility()">
                 <span class="card-title">Доходы</span>
@@ -91,376 +336,1477 @@
                 <span class="card-amount" id="total-expense">0 ₽</span>
             </div>
         </div>
+
         <div class="action-buttons">
-            <button class="btn btn-income" onclick="openOpModal('income')">+ Доход</button>
-            <button class="btn btn-expense" onclick="openOpModal('expense')">- Расход</button>
+            <button class="btn btn-income" onclick="openModal('income')">+ Доход</button>
+            <button class="btn btn-expense" onclick="openModal('expense')">- Расход</button>
         </div>
-        <div class="banner bg-achieve" onclick="switchTab('achievements')">
+
+        <div class="achievements-banner" onclick="openAchievementsScreen()">
             <span>🏆 Достижения</span>
-            <span id="achieve-count">0 / 0</span>
+            <span class="badge-count" id="achievements-count">0 / 0</span>
         </div>
-        <div class="banner bg-shop" onclick="switchTab('shop')">
-            <span>🛒 Магазин</span>
-            <span id="coins-home">0 🪙</span>
+
+        <div class="shop-banner" onclick="openShopScreen()">
+            <span>🛒 Магазин наград</span>
+            <span class="coins-count" id="coins-count-home">0 🪙</span>
         </div>
-        <div style="margin-top:20px;">
-            <h3 style="font-size:16px; margin-bottom:10px;">Последние операции</h3>
-            <div id="home-ops"></div>
+
+        <div class="backdate-banner" onclick="openBackdateModal()">
+            <span>📅</span> Добавить на другую дату
         </div>
+
+        <div id="limits-section" style="display: none;">
+            <div class="section-title">Мои лимиты (на месяц)</div>
+            <div class="limits-container" id="limits-container"></div>
+        </div>
+
+        <div class="section-title">Последние операции</div>
+        <div id="home-list-container"></div>
     </div>
 
-    <!-- НАСТРОЙКИ -->
-    <div id="screen-settings" class="screen">
-        <div class="header"><h1>Настройки ⚙️</h1></div>
+    <!-- ЭКРАН 2: СТАТИСТИКА -->
+    <div id="screen-stats" class="screen">
+        <div id="stats-level-1">
+            <div class="header"><h1>Статистика 📊</h1><p>Детальный анализ</p></div>
+            <div class="stat-row income" onclick="openStatsCategory('income')"><div><h2>Доходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
+            <div class="stat-row expense" onclick="openStatsCategory('expense')"><div><h2>Расходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
+        </div>
         
-        <div id="test-panel-container"></div>
-
-        <div class="item-row">
-            <span>Промокод</span>
-            <button class="shop-btn" onclick="openModal('modal-promo')">Ввести</button>
+        <div id="stats-level-2" style="display: none;">
+            <button class="back-btn" onclick="goBackToStats1()">← Назад</button>
+            <div class="stat-title" id="stats-title-categories">Категории</div>
+            <div class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+            <div id="stats-categories-container"></div>
         </div>
 
-        <button class="btn btn-expense" style="margin-top:20px; width:100%;" onclick="clearAllData()">Очистить операции</button>
+        <div id="stats-level-3" style="display: none;">
+            <button class="back-btn" onclick="goBackToStats2()">← Назад</button>
+            <div class="stat-title" id="stats-title-details">Детали</div>
+            <div id="stats-details-container"></div>
+        </div>
     </div>
 
-    <!-- МАГАЗИН -->
+    <!-- ЭКРАН 3: НАСТРОЙКИ -->
+    <div id="screen-settings" class="screen">
+        <div class="header">
+            <h1>Настройки ⚙️</h1>
+            <p>Управление приложением</p>
+        </div>
+
+        <div id="test-panel-container"></div> <!-- Сюда вставится тест-панель -->
+
+        <div class="settings-section">
+            <div class="settings-item">
+                <span>Мои категории</span>
+                <button class="settings-btn" onclick="openCategoriesModal()">Управлять</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-item" style="flex-direction: column; align-items: flex-start; gap: 8px; border-bottom: none;">
+                <span>Режим управления</span>
+                <div class="mode-switch" id="mode-switch">
+                    <button class="mode-btn active" onclick="setControlMode('buttons')">Кнопки</button>
+                    <button class="mode-btn" onclick="setControlMode('swipes')">Свайпы</button>
+                </div>
+                <p style="font-size: 12px; color: var(--hint-color); margin-top: 4px;" id="mode-hint">
+                    В режиме «Кнопки» используйте крестик для удаления и нажатие для редактирования.
+                </p>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-item">
+                <span>Лимиты расходов</span>
+                <button class="settings-btn" onclick="openLimitModal()">Настроить</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-item">
+                <span>Промокод</span>
+                <button class="settings-btn" onclick="openPromoModal()">Ввести</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-item">
+                <span>Реферальный код</span>
+                <button class="settings-btn" onclick="openReferralModal()">Ввести</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-item" style="flex-direction: column; align-items: flex-start; gap: 4px; border-bottom: none;">
+                <span>Ваш реферальный код</span>
+                <p style="font-size: 14px; color: var(--button-color); font-weight: 700; letter-spacing: 1px;" id="my-referral-code">—</p>
+            </div>
+        </div>
+
+        <button class="btn btn-expense" style="margin-top: 20px;" onclick="clearAllData()">Очистить все данные</button>
+    </div>
+
+    <!-- ЭКРАН 4: ДОСТИЖЕНИЯ -->
+    <div id="screen-achievements" class="screen">
+        <button class="back-btn" onclick="switchTab('home')">← Назад</button>
+        <div class="header">
+            <h1>Достижения 🏆</h1>
+            <p id="achievements-subtitle">0 из 0 получено</p>
+        </div>
+        <div id="achievements-list"></div>
+    </div>
+
+    <!-- ЭКРАН 5: МАГАЗИН -->
     <div id="screen-shop" class="screen">
-        <div class="header"><h1>Магазин 🛒</h1><p>Баланс: <span id="coins-shop">0</span> 🪙</p></div>
+        <button class="back-btn" onclick="switchTab('home')">← Назад</button>
+        <div class="header">
+            <h1>Магазин наград 🛒</h1>
+            <p>Тратьте монеты за достижения</p>
+        </div>
+        <div class="coins-balance">
+            <span>🪙</span>
+            <span id="shop-coins-balance">0</span>
+            <small>монет</small>
+        </div>
         <div id="shop-list"></div>
     </div>
 
-    <!-- ДОСТИЖЕНИЯ -->
-    <div id="screen-achievements" class="screen">
-        <div class="header"><h1>Достижения 🏆</h1></div>
-        <div id="achieve-list"></div>
-    </div>
-
-    <!-- МЕНЮ -->
-    <div class="tab-bar">
+    <!-- НИЖНЕЕ МЕНЮ -->
+    <div class="tab-bar" id="tab-bar">
         <div class="tab-item active" data-tab="home" onclick="switchTab('home', this)">Главная</div>
+        <div class="tab-item" data-tab="stats" onclick="switchTab('stats', this)">Статистика</div>
         <div class="tab-item" data-tab="settings" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
-    <!-- МОДАЛКИ -->
-    <div class="modal-overlay" id="modal-op" onclick="closeModal('modal-op')">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <h2 id="op-title" style="margin-bottom:16px;">Новая операция</h2>
-            <div class="input-group"><label>Сумма</label><input type="number" id="op-amount" placeholder="0" inputmode="decimal"></div>
-            <div class="input-group"><label>Категория</label><select id="op-category"></select></div>
-            <button class="btn btn-primary" onclick="saveOperation()" style="width:100%;">Записать</button>
+    <!-- МОДАЛЬНЫЕ ОКНА -->
+    <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2 id="modal-title">Новая операция</h2><button class="close-btn" onclick="closeModal()">×</button></div>
+            <div class="input-group"><label>Сумма</label><input type="number" id="amount" placeholder="0" inputmode="decimal"></div>
+            <div class="input-group"><label>Категория</label><select id="category"></select></div>
+            <button class="btn" id="save-btn" onclick="saveOperation()" style="width: 100%;">Записать</button>
         </div>
     </div>
 
-    <div class="modal-overlay" id="modal-promo" onclick="closeModal('modal-promo')">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <h2 style="margin-bottom:16px;">Промокод</h2>
-            <div class="input-group"><input type="text" id="promo-input" placeholder="Код"></div>
-            <button class="btn btn-primary" onclick="applyPromo()" style="width:100%;">Активировать</button>
+    <div class="modal-overlay" id="backdate-modal" onclick="closeBackdateModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Добавить на дату</h2><button class="close-btn" onclick="closeBackdateModal()">×</button></div>
+            <div class="input-group"><label>Тип операции</label><select id="backdate-type" onchange="updateBackdateCategories()"><option value="expense">Расход</option><option value="income">Доход</option></select></div>
+            <div class="input-group"><label>Сумма</label><input type="number" id="backdate-amount" placeholder="0" inputmode="decimal"></div>
+            <div class="input-group"><label>Категория</label><select id="backdate-category"></select></div>
+            <div class="input-group"><label>Дата и время</label><input type="datetime-local" id="backdate-date"></div>
+            <button class="btn btn-primary" onclick="saveBackdateOperation()" style="width: 100%;">Сохранить</button>
         </div>
+    </div>
+
+    <div class="modal-overlay" id="limit-modal" onclick="closeLimitModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Установить лимит</h2><button class="close-btn" onclick="closeLimitModal()">×</button></div>
+            <div class="input-group"><label>Категория расхода</label><select id="limit-category"></select></div>
+            <div class="input-group"><label>Сумма лимита (₽) на месяц</label><input type="number" id="limit-amount" placeholder="10000" inputmode="decimal"></div>
+            <button class="btn btn-primary" onclick="saveLimit()" style="width: 100%;">Сохранить</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="edit-modal" onclick="closeEditModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Редактировать</h2><button class="close-btn" onclick="closeEditModal()">×</button></div>
+            <div class="input-group"><label>Сумма</label><input type="number" id="edit-amount" placeholder="0" inputmode="decimal"></div>
+            <div class="input-group"><label>Категория</label><select id="edit-category"></select></div>
+            <button class="btn btn-primary" onclick="saveEditedOperation()" style="width: 100%; margin-bottom: 12px;">Сохранить изменения</button>
+            <button class="btn btn-expense" onclick="deleteEditedOperation()" style="width: 100%;">Удалить операцию</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="categories-modal" onclick="closeCategoriesModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Мои категории</h2><button class="close-btn" onclick="closeCategoriesModal()">×</button></div>
+            <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                <button class="btn btn-income" onclick="openAddCategoryModal('income')">+ Доход</button>
+                <button class="btn btn-expense" onclick="openAddCategoryModal('expense')">+ Расход</button>
+            </div>
+            <div id="income-categories-list" style="margin-bottom: 20px;">
+                <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--income-color);">Доходы</h3>
+                <div id="income-cats-container"></div>
+            </div>
+            <div id="expense-categories-list">
+                <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--expense-color);">Расходы</h3>
+                <div id="expense-cats-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="add-category-modal" onclick="closeAddCategoryModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2 id="add-cat-title">Новая категория</h2><button class="close-btn" onclick="closeAddCategoryModal()">×</button></div>
+            <div class="input-group">
+                <label>Название</label>
+                <input type="text" id="new-cat-name" placeholder="Например: Котик">
+            </div>
+            <div class="input-group">
+                <label>Цвет</label>
+                <div class="color-picker" id="color-picker"></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveNewCategory()" style="width: 100%;">Добавить</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirm-modal" onclick="closeConfirmOnOverlay(event)" style="align-items: center; justify-content: center;">
+        <div class="modal-content" style="border-radius: 20px; margin: 20px; padding: 24px; text-align: center; animation: zoomIn 0.2s ease-out; width: calc(100% - 40px); max-width: 350px;">
+            <h2 style="margin-bottom: 12px; font-size: 20px;">Вы уверены?</h2>
+            <p id="confirm-text" style="color: var(--hint-color); font-size: 15px; margin-bottom: 24px;">Вы действительно хотите удалить эту операцию?</p>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary" style="flex: 1;" onclick="closeConfirm()">Отмена</button>
+                <button class="btn btn-expense" style="flex: 1;" onclick="executeConfirm()">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПРОМОКОД -->
+    <div class="modal-overlay" id="promo-modal" onclick="closePromoModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Промокод</h2><button class="close-btn" onclick="closePromoModal()">×</button></div>
+            <div class="input-group"><label>Введите промокод</label><input type="text" id="promo-input" placeholder="WELCOME50"></div>
+            <button class="btn btn-primary" onclick="applyPromo()" style="width: 100%;">Активировать</button>
+            <p style="font-size: 12px; color: var(--hint-color); margin-top: 12px; text-align: center;">Попробуйте: WELCOME50, BONUS100</p>
+        </div>
+    </div>
+
+    <!-- РЕФЕРАЛ -->
+    <div class="modal-overlay" id="referral-modal" onclick="closeReferralModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Реферальный код</h2><button class="close-btn" onclick="closeReferralModal()">×</button></div>
+            <div class="input-group"><label>Введите код друга</label><input type="text" id="referral-input" placeholder="REF-XXXXX"></div>
+            <button class="btn btn-primary" onclick="applyReferral()" style="width: 100%;">Активировать</button>
+            <p style="font-size: 12px; color: var(--hint-color); margin-top: 12px; text-align: center;">Вы и ваш друг получите по 50 🪙</p>
+        </div>
+    </div>
+
+    <!-- ТОСТ ДОСТИЖЕНИЯ -->
+    <div class="achievement-toast" id="achievement-toast">
+        <span class="toast-icon" id="toast-icon">🏆</span>
+        <span class="toast-text">
+            <b id="toast-title">Достижение!</b>
+            <span id="toast-desc"></span>
+        </span>
     </div>
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.ready(); tg.expand();
+        tg.ready();
+        tg.expand();
 
         if (tg.initDataUnsafe?.user?.first_name) {
             document.getElementById('user-name').innerText = tg.initDataUnsafe.user.first_name;
         }
 
         // --- КЛЮЧИ ---
-        const K_OPS = 'finance_operations';
-        const K_COINS = 'account_coins';
-        const K_ACHIEVEMENTS = 'account_achievements';
-        const K_PURCHASES = 'account_purchases';
-        const K_DISABLED = 'account_disabled_features';
-        const K_FIRST_LAUNCH = 'account_first_launch';
-        const K_TEST_MODE = 'account_test_mode';
-        const K_PROMOS = 'account_promos_used';
-
-        // --- ДАННЫЕ ---
-        const ACHIEVEMENTS = [
-            { id: 'first_op', icon: '🎯', title: 'Первый шаг', desc: 'Добавьте операцию', reward: 10 },
-            { id: 'ten_ops', icon: '📊', title: 'В ритме', desc: '10 операций', reward: 25 },
-            { id: 'fifty_ops', icon: '💼', title: 'Финансист', desc: '50 операций', reward: 100 },
-            { id: 'first_income', icon: '💰', title: 'Первый доход', desc: 'Добавьте доход', reward: 10 },
-            { id: 'first_expense', icon: '🛒', title: 'Первый расход', desc: 'Добавьте расход', reward: 10 },
-            { id: 'secret_night_owl', icon: '🌙', title: 'Ночной бухгалтер', desc: 'Операция с 00:00 до 05:00', reward: 50, secret: true },
-            { id: 'secret_big_spender', icon: '💸', title: 'Крупный куш', desc: 'Расход более 100 000 ₽', reward: 75, secret: true }
+        const STORAGE_KEY = 'finance_operations_v3';
+        const LIMITS_KEY = 'finance_limits_v1';
+        const CONTROL_MODE_KEY = 'finance_control_mode';
+        const CATEGORIES_KEY = 'finance_categories_v1';
+        const ACCOUNT_PREFIX = 'account_';
+        const ACHIEVEMENTS_KEY = ACCOUNT_PREFIX + 'achievements_v1';
+        const COINS_KEY = ACCOUNT_PREFIX + 'coins_v1';
+        const PURCHASES_KEY = ACCOUNT_PREFIX + 'purchases_v1';
+        const DISABLED_FEATURES_KEY = ACCOUNT_PREFIX + 'disabled_features_v1'; // Новый ключ
+        const FIRST_LAUNCH_KEY = ACCOUNT_PREFIX + 'first_launch_v1';
+        const PROMOS_USED_KEY = ACCOUNT_PREFIX + 'promos_used_v1';
+        const REFERRAL_CODE_KEY = ACCOUNT_PREFIX + 'referral_code_v1';
+        const REFERRAL_USED_KEY = ACCOUNT_PREFIX + 'referral_used_v1';
+        const TEST_MODE_KEY = ACCOUNT_PREFIX + 'test_mode_v1';
+        
+        const PALETTE = [
+            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', 
+            '#FF9F40', '#C9CBCF', '#E7E9ED', '#76CF7D', '#F7464A',
+            '#34c759', '#ff3b30', '#5856d6', '#ff9500', '#af52de'
         ];
 
-        const SHOP_ITEMS = [
-            { id: 'dark_theme', icon: '🌙', title: 'Тёмная тема', price: 50 },
-            { id: 'gold_frame', icon: '👑', title: 'Золотая рамка', price: 100 },
-            { id: 'hide_balance', icon: '🙈', title: 'Скрыть баланс', price: 80 },
-            { id: 'pro_badge', icon: '⭐', title: 'Значок Профи', price: 200 }
-        ];
-
-        const CATEGORIES = {
-            income: ['Зарплата', 'Фриланс', 'Другое'],
-            expense: ['Еда', 'Транспорт', 'Развлечения', 'Другое']
+        const DEFAULT_CATEGORIES = {
+            income: [
+                { name: 'Зарплата', color: '#34c759' },
+                { name: 'Фриланс', color: '#36A2EB' },
+                { name: 'Подарок', color: '#FFCE56' },
+                { name: 'Другое', color: '#C9CBCF' }
+            ],
+            expense: [
+                { name: 'Еда', color: '#FF6384' },
+                { name: 'Транспорт', color: '#36A2EB' },
+                { name: 'Развлечения', color: '#9966FF' },
+                { name: 'Жилье', color: '#FF9F40' },
+                { name: 'Другое', color: '#C9CBCF' }
+            ]
         };
 
-        let balanceRevealed = false;
-        let currentOpType = 'expense';
+        function initAccount() {
+            if (!localStorage.getItem(FIRST_LAUNCH_KEY)) {
+                localStorage.setItem(FIRST_LAUNCH_KEY, new Date().toISOString());
+            }
+            if (!localStorage.getItem(REFERRAL_CODE_KEY)) {
+                const code = 'REF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                localStorage.setItem(REFERRAL_CODE_KEY, code);
+            }
+        }
+        initAccount();
 
-        // --- ИНИЦИАЛИЗАЦИЯ ---
-        if (!localStorage.getItem(K_FIRST_LAUNCH)) {
-            localStorage.setItem(K_FIRST_LAUNCH, new Date().toISOString());
+        function getFirstLaunchDate() {
+            const v = localStorage.getItem(FIRST_LAUNCH_KEY);
+            return v ? new Date(v) : new Date();
         }
 
-        // --- ФУНКЦИИ ХРАНИЛИЩА ---
-        function getOps() { return JSON.parse(localStorage.getItem(K_OPS) || '[]'); }
-        function saveOps(ops) { localStorage.setItem(K_OPS, JSON.stringify(ops)); }
-        function getCoins() { return parseInt(localStorage.getItem(K_COINS) || '0', 10); }
-        function saveCoins(c) { localStorage.setItem(K_COINS, c.toString()); }
-        function getAch() { return JSON.parse(localStorage.getItem(K_ACHIEVEMENTS) || '[]'); }
-        function saveAch(a) { localStorage.setItem(K_ACHIEVEMENTS, JSON.stringify(a)); }
-        function getPurch() { return JSON.parse(localStorage.getItem(K_PURCHASES) || '[]'); }
-        function savePurch(p) { localStorage.setItem(K_PURCHASES, JSON.stringify(p)); }
-        function getDisabled() { return JSON.parse(localStorage.getItem(K_DISABLED) || '[]'); }
-        function saveDisabled(d) { localStorage.setItem(K_DISABLED, JSON.stringify(d)); }
-        function isTest() { return localStorage.getItem(K_TEST_MODE) === '1'; }
-        function setTest(v) { localStorage.setItem(K_TEST_MODE, v ? '1' : '0'); }
-        function getPromos() { return JSON.parse(localStorage.getItem(K_PROMOS) || '[]'); }
-        function savePromos(p) { localStorage.setItem(K_PROMOS, JSON.stringify(p)); }
+        // --- ДОСТИЖЕНИЯ ---
+        const PUBLIC_ACHIEVEMENTS = [
+            { id: 'first_op',     icon: '🎯', title: 'Первый шаг',        desc: 'Добавьте первую операцию',              target: 1,  reward: 10,  check: s => s.totalOps >= 1 },
+            { id: 'ten_ops',      icon: '📊', title: 'В ритме',           desc: 'Добавьте 10 операций',                  target: 10, reward: 25,  check: s => s.totalOps >= 10 },
+            { id: 'fifty_ops',    icon: '💼', title: 'Финансист',         desc: 'Добавьте 50 операций',                  target: 50, reward: 100, check: s => s.totalOps >= 50 },
+            { id: 'first_income', icon: '💰', title: 'Первый доход',      desc: 'Добавьте первый доход',                 target: 1,  reward: 10,  check: s => s.incomeCount >= 1 },
+            { id: 'first_expense',icon: '🛒', title: 'Первый расход',     desc: 'Добавьте первый расход',                target: 1,  reward: 10,  check: s => s.expenseCount >= 1 },
+            { id: 'limit_master', icon: '🛡️', title: 'Под контролем',     desc: 'Установите хотя бы один лимит',         target: 1,  reward: 30,  check: s => s.limitsCount >= 1 },
+            { id: 'no_overlimit', icon: '✅', title: 'Дисциплина',        desc: 'Ни один лимит не превышен',             target: 1,  reward: 50,  check: s => s.limitsCount > 0 && s.overLimitCount === 0 },
+            { id: 'category_creator', icon: '🎨', title: 'Архитектор',    desc: 'Создайте свою категорию',               target: 1,  reward: 25,  check: s => s.customCategories >= 1 },
+            { id: 'week_streak',  icon: '🔥', title: 'Неделя с бюджетом', desc: 'Операции в 7 разных днях',               target: 7,  reward: 70,  check: s => s.distinctDays >= 7 },
+            { id: 'saver',        icon: '🐷', title: 'На пути к цели',    desc: 'Баланс (доходы − расходы) > 0',         target: 1,  reward: 40,  check: s => s.balance > 0 }
+        ];
 
-        // --- ОТРИСОВКА ---
-        function renderAll() {
-            const ops = getOps();
-            const purchases = getPurch();
-            const disabled = getDisabled();
-            
-            // Бейджи
-            let badges = '';
-            if (isTest()) badges += '<span class="test-badge">TEST</span>';
-            if (purchases.includes('gold_frame') && !disabled.includes('gold_frame')) badges += '<span class="gold-frame">GOLD</span>';
-            document.getElementById('user-badges').innerHTML = badges;
+        const SECRET_ACHIEVEMENTS = [
+            { id: 'secret_night_owl',  icon: '🌙', title: 'Ночной бухгалтер',   desc: 'Добавьте операцию между 00:00 и 05:00', target: 1, reward: 50, secret: true, check: s => s.hasNightOperation },
+            { id: 'secret_big_spender', icon: '💸', title: 'Крупный куш',        desc: 'Добавьте расход на сумму более 100 000 ₽', target: 1, reward: 75, secret: true, check: s => s.hasBigExpense },
+            { id: 'secret_diverse',     icon: '🌈', title: 'Коллекционер',      desc: 'Используйте 10 разных категорий', target: 1, reward: 100, secret: true, check: s => s.usedCategories >= 10 },
+            { id: 'secret_early_bird',  icon: '🌅', title: 'Ранняя пташка',     desc: 'Добавьте операцию между 05:00 и 07:00', target: 1, reward: 50, secret: true, check: s => s.hasMorningOperation },
+            { id: 'secret_perfectionist', icon: '💎', title: 'Перфекционист',   desc: 'Заполните 3 месяца подряд (операции в каждом)', target: 1, reward: 150, secret: true, check: s => s.hasThreeMonths }
+        ];
 
-            // Баланс
-            let inc = 0, exp = 0;
-            ops.forEach(o => {
-                if (o.type === 'income') inc += o.amount;
-                else exp += o.amount;
-            });
-            const hide = purchases.includes('hide_balance') && !disabled.includes('hide_balance');
-            const show = !hide || balanceRevealed;
-            document.getElementById('total-income').innerText = show ? inc + ' ₽' : '•••• ₽';
-            document.getElementById('total-expense').innerText = show ? exp + ' ₽' : '•••• ₽';
+        const ALL_ACHIEVEMENTS = [...PUBLIC_ACHIEVEMENTS, ...SECRET_ACHIEVEMENTS];
 
-            // Монеты
-            document.getElementById('coins-home').innerText = getCoins() + ' 🪙';
-            document.getElementById('coins-shop').innerText = getCoins();
+        // --- МАГАЗИН ---
+        const SHOP_ITEMS = [
+            { id: 'dark_theme',    icon: '🌙', title: 'Тёмная тема',              desc: 'Переключить оформление на тёмное',            price: 50,  permanent: true },
+            { id: 'gold_frame',    icon: '👑', title: 'Золотая рамка',            desc: 'Бейдж «GOLD» рядом с вашим именем',           price: 100, permanent: true },
+            { id: 'hide_balance',  icon: '🙈', title: 'Скрыть баланс',            desc: 'Суммы на главной скрыты. Нажмите на карточку, чтобы показать.', price: 80,  permanent: true },
+            { id: 'pro_badge',     icon: '⭐', title: 'Значок «Профи»',           desc: 'Показывает, что вы опытный пользователь',     price: 200, permanent: true },
+            { id: 'extra_colors',  icon: '🎨', title: 'Расширенная палитра',      desc: 'Больше цветов для категорий',                 price: 120, permanent: true },
+            { id: 'coin_rain',     icon: '🎉', title: 'Золотой дождь',            desc: 'Анимация монет при открытии приложения',      price: 150, permanent: true }
+        ];
 
-            // Тема
-            document.body.classList.toggle('dark-theme', purchases.includes('dark_theme') && !disabled.includes('dark_theme'));
+        // --- ПРОМОКОДЫ ---
+        const PROMO_CODES = {
+            'WELCOME50': { type: 'coins', value: 50, desc: '+50 монет' },
+            'BONUS100': { type: 'coins', value: 100, desc: '+100 монет' },
+            'LeKsDevelopment!1StarWars': { type: 'test_mode', value: 1, desc: 'Режим тестирования' }
+        };
 
-            // Операции
-            document.getElementById('home-ops').innerHTML = ops.slice(-5).reverse().map(o => `
-                <div class="item-row">
-                    <div>
-                        <div style="font-size:12px; color:var(--hint-color)">${o.category}</div>
-                        <div style="font-weight:bold; color:${o.type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">
-                            ${o.type === 'income' ? '+' : '-'}${o.amount} ₽
-                        </div>
-                    </div>
-                    <button class="shop-btn disabled-feature" onclick="deleteOp(${o.id})">×</button>
-                </div>
-            `).join('') || '<p style="color:var(--hint-color)">Нет операций</p>';
+        let currentOperationType = 'expense';
+        let currentStatsType = null;
+        let currentStatsCategory = null;
+        let chartInstance = null;
+        let editingOperationId = null;
+        let controlMode = localStorage.getItem(CONTROL_MODE_KEY) || 'buttons';
+        let categories = JSON.parse(localStorage.getItem(CATEGORIES_KEY)) || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        
+        let newCatType = 'expense';
+        let selectedColor = PALETTE[0];
+        
+        // Переменная для отображения скрытого баланса
+        let balanceIsRevealed = false;
 
-            // Достижения
-            const ach = getAch();
-            document.getElementById('achieve-count').innerText = `${ach.length} / ${ACHIEVEMENTS.length}`;
-            document.getElementById('achieve-list').innerHTML = ACHIEVEMENTS.map(a => {
-                const unlocked = ach.includes(a.id);
-                if (a.secret && !unlocked && !isTest()) {
-                    return `<div class="item-row" style="opacity:0.5"><div>❓ ${a.title}</div><div>???</div></div>`;
-                }
-                return `
-                    <div class="item-row" style="opacity: ${unlocked ? '1' : '0.6'}">
-                        <div>
-                            <div style="font-weight:bold">${a.icon} ${a.title}</div>
-                            <div style="font-size:12px; color:var(--hint-color)">${a.desc}</div>
-                        </div>
-                        <div style="color:gold; font-weight:bold;">${unlocked ? '✅' : '+' + a.reward + ' 🪙'}</div>
-                    </div>
-                `;
-            }).join('');
+        // --- РАБОТА С ДАННЫМИ ---
+        function getOperations() { const data = localStorage.getItem(STORAGE_KEY); return data ? JSON.parse(data) : []; }
+        function saveOperations(ops) { localStorage.setItem(STORAGE_KEY, JSON.stringify(ops)); }
+        function getLimits() { const data = localStorage.getItem(LIMITS_KEY); return data ? JSON.parse(data) : {}; }
+        function saveLimits(limits) { localStorage.setItem(LIMITS_KEY, JSON.stringify(limits)); }
+        function saveCategories() { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); }
+        function getCoins() { const v = localStorage.getItem(COINS_KEY); return v ? parseInt(v, 10) : 0; }
+        function saveCoins(n) { localStorage.setItem(COINS_KEY, String(n)); }
+        function getPurchases() { const raw = localStorage.getItem(PURCHASES_KEY); return raw ? JSON.parse(raw) : []; }
+        function savePurchases(list) { localStorage.setItem(PURCHASES_KEY, JSON.stringify(list)); }
+        function getPromosUsed() { const raw = localStorage.getItem(PROMOS_USED_KEY); return raw ? JSON.parse(raw) : []; }
+        function savePromosUsed(list) { localStorage.setItem(PROMOS_USED_KEY, JSON.stringify(list)); }
+        function isTestMode() { return localStorage.getItem(TEST_MODE_KEY) === '1'; }
+        function setTestMode(v) { localStorage.setItem(TEST_MODE_KEY, v ? '1' : '0'); }
+        
+        // Отключенные фичи
+        function getDisabledFeatures() { const raw = localStorage.getItem(DISABLED_FEATURES_KEY); return raw ? JSON.parse(raw) : []; }
+        function saveDisabledFeatures(list) { localStorage.setItem(DISABLED_FEATURES_KEY, JSON.stringify(list)); }
 
-            // Магазин
-            document.getElementById('shop-list').innerHTML = SHOP_ITEMS.map(item => {
-                const owned = purchases.includes(item.id);
-                const dis = disabled.includes(item.id);
-                let btn = '';
-                if (owned) {
-                    btn = dis 
-                        ? `<button class="shop-btn disabled-feature" onclick="toggleFeature('${item.id}', true)">Вкл</button>`
-                        : `<button class="shop-btn owned" onclick="toggleFeature('${item.id}', false)">Выкл</button>`;
-                } else {
-                    btn = `<button class="shop-btn" onclick="buyItem('${item.id}')">${item.price} 🪙</button>`;
-                }
-                return `<div class="item-row"><div><div style="font-weight:bold">${item.icon} ${item.title}</div></div>${btn}</div>`;
-            }).join('');
-
-            renderTestPanel();
-            checkAchievements();
+        function formatDateTime(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         }
 
-        // --- ДЕЙСТВИЯ ---
-        function switchTab(tab, el) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(`screen-${tab}`).classList.add('active');
-            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
-            if(el) el.classList.add('active');
+        function getCategoryColor(type, name) {
+            const list = categories[type] || [];
+            const found = list.find(c => c.name === name);
+            return found ? found.color : '#C9CBCF';
+        }
+
+        function isCurrentMonth(dateString) {
+            const d = new Date(dateString);
+            const now = new Date();
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }
+
+        function getDaysLeftInMonth() {
+            const now = new Date();
+            const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            return lastDay.getDate() - now.getDate();
         }
 
         function toggleBalanceVisibility() {
-            if (!getPurch().includes('hide_balance') || getDisabled().includes('hide_balance')) return;
-            balanceRevealed = !balanceRevealed;
-            renderAll();
+            if (!getPurchases().includes('hide_balance') || getDisabledFeatures().includes('hide_balance')) return;
+            balanceIsRevealed = !balanceIsRevealed;
+            updateUI();
         }
 
-        function openOpModal(type) {
-            currentOpType = type;
-            document.getElementById('op-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
-            document.getElementById('op-amount').value = '';
-            document.getElementById('op-category').innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
-            document.getElementById('modal-op').classList.add('active');
+        // --- УПРАВЛЕНИЕ РЕЖИМОМ ---
+        function setControlMode(mode) {
+            controlMode = mode;
+            localStorage.setItem(CONTROL_MODE_KEY, mode);
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            const hint = document.getElementById('mode-hint');
+            hint.innerText = mode === 'buttons' 
+                ? 'В режиме «Кнопки» используйте крестик для удаления и нажатие для редактирования.'
+                : 'В режиме «Свайпы» свайп влево — удаление, свайп вправо — редактирование.';
+            updateUI();
         }
+
+        // --- НАВИГАЦИЯ ---
+        let currentTabIndex = 0;
+        const tabs = ['home', 'stats', 'settings', 'achievements', 'shop'];
+
+        function switchTab(tabId, element) {
+            currentTabIndex = tabs.indexOf(tabId);
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(`screen-${tabId}`).classList.add('active');
+            document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+            if (element) element.classList.add('active');
+            else {
+                const tabEl = document.querySelector(`.tab-item[data-tab="${tabId}"]`);
+                if (tabEl) tabEl.classList.add('active');
+            }
+            if (tabId === 'stats') goBackToStats1();
+            if (tabId === 'achievements') renderAchievements();
+            if (tabId === 'shop') renderShop();
+            if (tabId === 'settings') { 
+                renderMyReferralCode(); 
+                renderTestPanel(); 
+            }
+        }
+
+        let touchStartX = 0, touchEndX = 0, touchStartY = 0, isSwipingScreen = false;
+        document.body.addEventListener('touchstart', e => {
+            if (document.querySelector('.modal-overlay.active') || e.target.closest('.expense-item')) return;
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+            isSwipingScreen = true;
+        }, { passive: true });
+        document.body.addEventListener('touchend', e => {
+            if (!isSwipingScreen) return;
+            touchEndX = e.changedTouches[0].screenX;
+            const touchEndY = e.changedTouches[0].screenY;
+            isSwipingScreen = false;
+            const diffX = touchStartX - touchEndX;
+            const diffY = touchStartY - touchEndY;
+            if (Math.abs(diffX) > 50 && Math.abs(diffY) < 50) {
+                if (diffX > 0 && currentTabIndex < 2) switchTab(tabs[currentTabIndex + 1]);
+                else if (diffX < 0 && currentTabIndex > 0) switchTab(tabs[currentTabIndex - 1]);
+            }
+        }, { passive: true });
+
+        // --- УПРАВЛЕНИЕ КАТЕГОРИЯМИ ---
+        function openCategoriesModal() {
+            renderCategoriesLists();
+            document.getElementById('categories-modal').classList.add('active');
+        }
+        function closeCategoriesModal() { document.getElementById('categories-modal').classList.remove('active'); }
+        function closeCategoriesModalOnOverlay(e) { if (e.target.id === 'categories-modal') closeCategoriesModal(); }
+
+        function renderCategoriesLists() {
+            const incomeContainer = document.getElementById('income-cats-container');
+            const expenseContainer = document.getElementById('expense-cats-container');
+            incomeContainer.innerHTML = '';
+            expenseContainer.innerHTML = '';
+
+            categories.income.forEach((cat, idx) => {
+                const div = document.createElement('div');
+                div.className = 'category-list-item';
+                div.innerHTML = `
+                    <div class="category-info">
+                        <div class="category-color-preview" style="background-color: ${cat.color}"></div>
+                        <span>${cat.name}</span>
+                    </div>
+                    <button class="delete-btn" style="font-size: 20px;" onclick="deleteCategory('income', ${idx})">×</button>
+                `;
+                incomeContainer.appendChild(div);
+            });
+
+            categories.expense.forEach((cat, idx) => {
+                const div = document.createElement('div');
+                div.className = 'category-list-item';
+                div.innerHTML = `
+                    <div class="category-info">
+                        <div class="category-color-preview" style="background-color: ${cat.color}"></div>
+                        <span>${cat.name}</span>
+                    </div>
+                    <button class="delete-btn" style="font-size: 20px;" onclick="deleteCategory('expense', ${idx})">×</button>
+                `;
+                expenseContainer.appendChild(div);
+            });
+        }
+
+        function deleteCategory(type, index) {
+            showConfirm('Удалить эту категорию? (Операции в этой категории останутся, но цвет будет по умолчанию)', () => {
+                categories[type].splice(index, 1);
+                saveCategories();
+                renderCategoriesLists();
+                updateUI();
+            });
+        }
+
+        function openAddCategoryModal(type) {
+            newCatType = type;
+            document.getElementById('add-cat-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
+            document.getElementById('new-cat-name').value = '';
+            
+            const picker = document.getElementById('color-picker');
+            picker.innerHTML = '';
+            let palette = [...PALETTE];
+            if (getPurchases().includes('extra_colors') && !getDisabledFeatures().includes('extra_colors')) {
+                palette = palette.concat([
+                    '#ff006e', '#8338ec', '#3a86ff', '#06ffa5', '#ffbe0b',
+                    '#fb5607', '#ff006e', '#b5179e', '#7209b7', '#4cc9f0'
+                ]);
+            }
+            palette.forEach(color => {
+                const div = document.createElement('div');
+                div.className = `color-option ${color === selectedColor ? 'selected' : ''}`;
+                div.style.backgroundColor = color;
+                div.onclick = () => {
+                    selectedColor = color;
+                    document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+                    div.classList.add('selected');
+                };
+                picker.appendChild(div);
+            });
+
+            document.getElementById('add-category-modal').classList.add('active');
+        }
+
+        function closeAddCategoryModal() { document.getElementById('add-category-modal').classList.remove('active'); }
+        function closeAddCategoryModalOnOverlay(e) { if (e.target.id === 'add-category-modal') closeAddCategoryModal(); }
+
+        function saveNewCategory() {
+            const name = document.getElementById('new-cat-name').value.trim();
+            if (!name) return alert('Введите название');
+            if (categories[newCatType].some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                return alert('Такая категория уже существует');
+            }
+
+            categories[newCatType].push({ name: name, color: selectedColor, createdAt: new Date().toISOString() });
+            saveCategories();
+            closeAddCategoryModal();
+            renderCategoriesLists();
+            updateUI();
+        }
+
+        // --- ОПЕРАЦИИ ---
+        function openModal(type) {
+            currentOperationType = type;
+            document.getElementById('modal-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
+            document.getElementById('save-btn').style.backgroundColor = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
+            
+            const categorySelect = document.getElementById('category');
+            categorySelect.innerHTML = categories[type].map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+
+            document.getElementById('amount').value = '';
+            document.getElementById('modal').classList.add('active');
+        }
+        function closeModal() { document.getElementById('modal').classList.remove('active'); }
+        function closeModalOnOverlay(event) { if (event.target.id === 'modal') closeModal(); }
 
         function saveOperation() {
-            const amount = parseFloat(document.getElementById('op-amount').value);
-            const category = document.getElementById('op-category').value;
-            if (!amount || amount <= 0) return alert('Введите сумму');
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = document.getElementById('category').value;
+            if (!amount || amount <= 0) return;
 
-            const ops = getOps();
-            ops.push({ id: Date.now(), type: currentOpType, amount, category, date: new Date().toISOString() });
-            saveOps(ops);
-            
-            closeModal('modal-op');
-            renderAll();
+            const ops = getOperations();
+            ops.push({ id: Date.now(), type: currentOperationType, amount: amount, category: category, date: new Date().toISOString() });
+            saveOperations(ops);
+
+            closeModal();
+            updateUI();
         }
 
-        function deleteOp(id) {
-            if (!confirm('Удалить операцию?')) return;
-            const ops = getOps().filter(o => o.id !== id);
-            saveOps(ops);
-            renderAll();
+        function openEditModal(id) {
+            const ops = getOperations();
+            const op = ops.find(item => item.id === id);
+            if (!op) return;
+
+            editingOperationId = id;
+            document.getElementById('edit-amount').value = op.amount;
+            
+            const categorySelect = document.getElementById('edit-category');
+            categorySelect.innerHTML = categories[op.type].map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            categorySelect.value = op.category;
+
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeEditModal() { document.getElementById('edit-modal').classList.remove('active'); editingOperationId = null; }
+        function closeEditModalOnOverlay(event) { if (event.target.id === 'edit-modal') closeEditModal(); }
+
+        function saveEditedOperation() {
+            if (!editingOperationId) return;
+            const amount = parseFloat(document.getElementById('edit-amount').value);
+            const category = document.getElementById('edit-category').value;
+            if (!amount || amount <= 0) return;
+
+            let ops = getOperations();
+            const index = ops.findIndex(item => item.id === editingOperationId);
+            if (index !== -1) {
+                ops[index].amount = amount;
+                ops[index].category = category;
+                saveOperations(ops);
+            }
+            closeEditModal();
+            updateUI();
+        }
+
+        function deleteEditedOperation() {
+            if (!editingOperationId) return;
+            const idToDelete = editingOperationId;
+            closeEditModal();
+            deleteOperation(idToDelete);
+        }
+
+        function openBackdateModal() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('backdate-date').value = now.toISOString().slice(0, 16);
+            document.getElementById('backdate-type').value = 'expense';
+            updateBackdateCategories();
+            document.getElementById('backdate-amount').value = '';
+            document.getElementById('backdate-modal').classList.add('active');
+        }
+        function closeBackdateModal() { document.getElementById('backdate-modal').classList.remove('active'); }
+        function closeBackdateModalOnOverlay(event) { if (event.target.id === 'backdate-modal') closeBackdateModal(); }
+
+        function updateBackdateCategories() {
+            const type = document.getElementById('backdate-type').value;
+            const categorySelect = document.getElementById('backdate-category');
+            categorySelect.innerHTML = categories[type].map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        }
+
+        function saveBackdateOperation() {
+            const type = document.getElementById('backdate-type').value;
+            const amount = parseFloat(document.getElementById('backdate-amount').value);
+            const category = document.getElementById('backdate-category').value;
+            const dateStr = document.getElementById('backdate-date').value;
+
+            if (!amount || amount <= 0 || !dateStr) return;
+
+            const ops = getOperations();
+            ops.push({ id: Date.now(), type: type, amount: amount, category: category, date: new Date(dateStr).toISOString() });
+            saveOperations(ops);
+
+            closeBackdateModal();
+            updateUI();
+        }
+
+        // --- ЛИМИТЫ ---
+        function openLimitModal() {
+            const select = document.getElementById('limit-category');
+            select.innerHTML = categories.expense.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            document.getElementById('limit-amount').value = '';
+            document.getElementById('limit-modal').classList.add('active');
+        }
+        function closeLimitModal() { document.getElementById('limit-modal').classList.remove('active'); }
+        function closeLimitModalOnOverlay(event) { if (event.target.id === 'limit-modal') closeLimitModal(); }
+
+        function saveLimit() {
+            const category = document.getElementById('limit-category').value;
+            const amount = parseFloat(document.getElementById('limit-amount').value);
+            if (!amount || amount <= 0) return;
+
+            const limits = getLimits();
+            limits[category] = amount;
+            saveLimits(limits);
+
+            closeLimitModal();
+            updateUI();
+        }
+
+        // --- ПОДТВЕРЖДЕНИЕ ---
+        let confirmAction = null;
+        function showConfirm(text, action) {
+            document.getElementById('confirm-text').innerText = text;
+            confirmAction = action;
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+        function closeConfirm() { document.getElementById('confirm-modal').classList.remove('active'); confirmAction = null; }
+        function closeConfirmOnOverlay(event) { if (event.target.id === 'confirm-modal') closeConfirm(); }
+        function executeConfirm() { if (confirmAction) confirmAction(); closeConfirm(); }
+
+        function deleteOperation(id) {
+            showConfirm('Удалить эту операцию?', () => {
+                let ops = getOperations().filter(item => item.id !== id);
+                saveOperations(ops);
+                updateUI();
+            });
+        }
+
+        function clearAllData() {
+            showConfirm('Удалить ВСЕ операции, лимиты и категории? Монеты, достижения и покупки останутся.', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(LIMITS_KEY);
+                localStorage.removeItem(CATEGORIES_KEY);
+                categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+                updateUI();
+            });
+        }
+
+        // --- СТАТИСТИКА ---
+        function openStatsCategory(type) {
+            currentStatsType = type;
+            document.getElementById('stats-level-1').style.display = 'none';
+            document.getElementById('stats-level-2').style.display = 'block';
+            document.getElementById('stats-level-3').style.display = 'none';
+            const title = document.getElementById('stats-title-categories');
+            title.innerText = type === 'income' ? 'Категории доходов' : 'Категории расходов';
+            title.style.color = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
+            renderCategoryList(type);
+        }
+
+        function renderCategoryList(type) {
+            const ops = getOperations().filter(op => op.type === type);
+            const container = document.getElementById('stats-categories-container');
+            container.innerHTML = '';
+            
+            if (ops.length === 0) { 
+                container.innerHTML = '<div class="empty-text">Нет операций</div>'; 
+                if (chartInstance) chartInstance.destroy();
+                return; 
+            }
+
+            const catSums = {};
+            ops.forEach(op => { catSums[op.category] = (catSums[op.category] || 0) + op.amount; });
+
+            const sortedCats = Object.keys(catSums).sort((a, b) => catSums[b] - catSums[a]);
+
+            sortedCats.forEach((cat) => {
+                const div = document.createElement('div');
+                div.className = 'stat-category-item';
+                div.onclick = () => openStatsDetails(cat);
+                const color = getCategoryColor(type, cat);
+                div.innerHTML = `
+                    <span class="stat-category-name">
+                        <span class="category-dot" style="background-color: ${color}"></span>
+                        ${cat}
+                    </span>
+                    <span class="stat-category-amount" style="color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">
+                        ${catSums[cat].toLocaleString('ru-RU')} ₽
+                    </span>
+                `;
+                container.appendChild(div);
+            });
+
+            renderChart(sortedCats, catSums, type);
+        }
+
+        function renderChart(labels, dataObj, type) {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            const bgColors = labels.map(l => getCategoryColor(type, l));
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: labels.map(l => dataObj[l]),
+                        backgroundColor: bgColors,
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) label += ': ';
+                                    if (context.parsed !== null) label += context.parsed.toLocaleString('ru-RU') + ' ₽';
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function openStatsDetails(category) {
+            currentStatsCategory = category;
+            document.getElementById('stats-level-2').style.display = 'none';
+            document.getElementById('stats-level-3').style.display = 'block';
+            document.getElementById('stats-title-details').innerText = `История: ${category}`;
+            renderCategoryDetails(currentStatsType, category);
+        }
+
+        function renderCategoryDetails(type, category) {
+            const ops = getOperations().filter(op => op.type === type && op.category === category).sort((a, b) => new Date(b.date) - new Date(a.date));
+            const container = document.getElementById('stats-details-container');
+            container.innerHTML = '';
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
+
+            ops.forEach(op => {
+                container.appendChild(createSwipeableItem(op, type, false));
+            });
+        }
+
+        function goBackToStats1() { 
+            document.getElementById('stats-level-2').style.display = 'none'; 
+            document.getElementById('stats-level-3').style.display = 'none'; 
+            document.getElementById('stats-level-1').style.display = 'block'; 
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        }
+        
+        function goBackToStats2() { 
+            document.getElementById('stats-level-3').style.display = 'none'; 
+            document.getElementById('stats-level-2').style.display = 'block'; 
+            renderCategoryList(currentStatsType); 
+        }
+
+        // --- СОЗДАНИЕ ЭЛЕМЕНТА ---
+        function createSwipeableItem(item, type, isHome) {
+            const sign = item.type === 'income' ? '+' : '-';
+            const amountClass = item.type === 'income' ? 'income' : 'expense';
+            const timeStr = formatDateTime(item.date);
+            const catColor = getCategoryColor(item.type, item.category);
+            
+            const categoryStr = isHome 
+                ? `<span class="category-dot-small" style="background-color: ${catColor}"></span> ${item.category}` 
+                : timeStr;
+            
+            const amountStr = isHome 
+                ? `${sign}${item.amount.toLocaleString('ru-RU')} ₽`
+                : `${item.amount.toLocaleString('ru-RU')} ₽`;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'swipe-container';
+
+            const editBg = document.createElement('div');
+            editBg.className = 'swipe-action swipe-action-edit';
+            editBg.innerHTML = '✏️';
+            
+            const deleteBg = document.createElement('div');
+            deleteBg.className = 'swipe-action swipe-action-delete';
+            deleteBg.innerHTML = '🗑️';
+
+            const card = document.createElement('div');
+            card.className = 'expense-item';
+            card.innerHTML = `
+                <div class="expense-info">
+                    <span class="expense-category">${categoryStr}</span>
+                    <span class="expense-amount ${amountClass}">${amountStr}</span>
+                    ${isHome ? `<span class="expense-time">${timeStr}</span>` : ''}
+                </div>
+                ${controlMode === 'buttons' ? `<button class="delete-btn" onclick="event.stopPropagation(); deleteOperation(${item.id})">×</button>` : ''}
+            `;
+
+            card.onclick = (e) => {
+                if (e.target.tagName !== 'BUTTON' && !wrapper.dataset.swiping) {
+                    openEditModal(item.id);
+                }
+            };
+
+            wrapper.appendChild(editBg);
+            wrapper.appendChild(deleteBg);
+            wrapper.appendChild(card);
+
+            let startX = 0, currentX = 0, isDragging = false;
+            card.addEventListener('touchstart', e => {
+                if (controlMode !== 'swipes') return;
+                startX = e.touches[0].clientX;
+                isDragging = true;
+                card.style.transition = 'none';
+                wrapper.dataset.swiping = 'false';
+            }, { passive: true });
+
+            card.addEventListener('touchmove', e => {
+                if (!isDragging) return;
+                currentX = e.touches[0].clientX - startX;
+                if (currentX > 0) currentX = Math.min(currentX, 100);
+                else currentX = Math.max(currentX, -100);
+                card.style.transform = `translateX(${currentX}px)`;
+                if (Math.abs(currentX) > 10) wrapper.dataset.swiping = 'true';
+            }, { passive: true });
+
+            card.addEventListener('touchend', e => {
+                if (!isDragging) return;
+                isDragging = false;
+                card.style.transition = 'transform 0.2s ease-out';
+                if (currentX > 50) {
+                    card.style.transform = 'translateX(0)';
+                    openEditModal(item.id);
+                } else if (currentX < -50) {
+                    card.style.transform = 'translateX(0)';
+                    deleteOperation(item.id);
+                } else {
+                    card.style.transform = 'translateX(0)';
+                }
+                setTimeout(() => { wrapper.dataset.swiping = 'false'; }, 50);
+                currentX = 0;
+            });
+
+            return wrapper;
+        }
+
+        // --- ДОСТИЖЕНИЯ ---
+        function getUnlockedAchievements() {
+            const raw = localStorage.getItem(ACHIEVEMENTS_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
+        function saveUnlockedAchievements(list) {
+            localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(list));
+        }
+
+        function collectAchievementStats() {
+            const firstLaunch = getFirstLaunchDate().getTime();
+            const ops = getOperations().filter(op => new Date(op.date).getTime() >= firstLaunch);
+            const limits = getLimits();
+            const totalOps = ops.length;
+            const incomeCount = ops.filter(o => o.type === 'income').length;
+            const expenseCount = ops.filter(o => o.type === 'expense').length;
+            const limitsCount = Object.keys(limits).length;
+
+            const expensesByCategory = {};
+            ops.forEach(op => {
+                if (op.type === 'expense' && isCurrentMonth(op.date)) {
+                    expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                }
+            });
+            let overLimitCount = 0;
+            Object.keys(limits).forEach(cat => {
+                if ((expensesByCategory[cat] || 0) > limits[cat]) overLimitCount++;
+            });
+
+            const defaultIncomeNames = DEFAULT_CATEGORIES.income.map(c => c.name.toLowerCase());
+            const defaultExpenseNames = DEFAULT_CATEGORIES.expense.map(c => c.name.toLowerCase());
+            let customCategories = 0;
+            categories.income.forEach(c => {
+                if (!defaultIncomeNames.includes(c.name.toLowerCase()) && c.createdAt && new Date(c.createdAt).getTime() >= firstLaunch) customCategories++;
+            });
+            categories.expense.forEach(c => {
+                if (!defaultExpenseNames.includes(c.name.toLowerCase()) && c.createdAt && new Date(c.createdAt).getTime() >= firstLaunch) customCategories++;
+            });
+
+            const days = new Set(ops.map(op => new Date(op.date).toDateString()));
+
+            let balance = 0;
+            ops.forEach(op => { balance += op.type === 'income' ? op.amount : -op.amount; });
+
+            let hasNightOperation = false, hasMorningOperation = false, hasBigExpense = false;
+            const usedCatNames = new Set();
+            const monthKeys = new Set();
+            ops.forEach(op => {
+                const d = new Date(op.date);
+                const h = d.getHours();
+                if (h >= 0 && h < 5) hasNightOperation = true;
+                if (h >= 5 && h < 7) hasMorningOperation = true;
+                if (op.type === 'expense' && op.amount > 100000) hasBigExpense = true;
+                usedCatNames.add(op.category.toLowerCase());
+                monthKeys.add(`${d.getFullYear()}-${d.getMonth()}`);
+            });
+            const usedCategories = usedCatNames.size;
+            const hasThreeMonths = monthKeys.size >= 3;
+
+            return {
+                totalOps, incomeCount, expenseCount,
+                limitsCount, overLimitCount,
+                customCategories,
+                distinctDays: days.size,
+                balance,
+                hasNightOperation, hasMorningOperation, hasBigExpense,
+                usedCategories, hasThreeMonths
+            };
+        }
+
+        function getAchievementProgress(ach, stats) {
+            switch (ach.id) {
+                case 'first_op': case 'ten_ops': case 'fifty_ops': return stats.totalOps;
+                case 'first_income': return stats.incomeCount;
+                case 'first_expense': return stats.expenseCount;
+                case 'limit_master': return stats.limitsCount;
+                case 'no_overlimit': return (stats.limitsCount > 0 && stats.overLimitCount === 0) ? 1 : 0;
+                case 'category_creator': return stats.customCategories;
+                case 'week_streak': return stats.distinctDays;
+                case 'saver': return stats.balance > 0 ? 1 : 0;
+                case 'secret_night_owl': return stats.hasNightOperation ? 1 : 0;
+                case 'secret_early_bird': return stats.hasMorningOperation ? 1 : 0;
+                case 'secret_big_spender': return stats.hasBigExpense ? 1 : 0;
+                case 'secret_diverse': return stats.usedCategories;
+                case 'secret_perfectionist': return stats.hasThreeMonths ? 1 : 0;
+                default: return 0;
+            }
+        }
+
+        function checkAchievements(silent = false) {
+            const stats = collectAchievementStats();
+            let unlocked = getUnlockedAchievements();
+            const newlyUnlocked = [];
+            let coinsEarned = 0;
+
+            if (isTestMode()) {
+                ALL_ACHIEVEMENTS.forEach(ach => {
+                    if (!unlocked.includes(ach.id)) {
+                        unlocked.push(ach.id);
+                        coinsEarned += ach.reward;
+                    }
+                });
+            } else {
+                ALL_ACHIEVEMENTS.forEach(ach => {
+                    if (!unlocked.includes(ach.id) && ach.check(stats)) {
+                        unlocked.push(ach.id);
+                        newlyUnlocked.push(ach);
+                        coinsEarned += ach.reward;
+                    }
+                });
+            }
+
+            if (newlyUnlocked.length > 0 || (isTestMode() && coinsEarned > 0)) {
+                saveUnlockedAchievements(unlocked);
+                if (coinsEarned > 0) {
+                    saveCoins(getCoins() + coinsEarned);
+                }
+                if (!silent) {
+                    newlyUnlocked.forEach((ach, i) => {
+                        setTimeout(() => showAchievementToast(ach), i * 1800);
+                    });
+                }
+            }
+
+            updateCoinsDisplay();
+            updateBadges();
+        }
+
+        function showAchievementToast(ach) {
+            const toast = document.getElementById('achievement-toast');
+            document.getElementById('toast-icon').innerText = ach.icon;
+            document.getElementById('toast-title').innerText = ach.title;
+            document.getElementById('toast-desc').innerText = `+${ach.reward} 🪙 монет!`;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function openAchievementsScreen() {
+            switchTab('achievements');
+            renderAchievements();
+        }
+
+        function renderAchievements() {
+            const stats = collectAchievementStats();
+            const unlocked = getUnlockedAchievements();
+            const container = document.getElementById('achievements-list');
+            container.innerHTML = '';
+
+            const subtitle = document.getElementById('achievements-subtitle');
+            if (subtitle) subtitle.innerText = `${unlocked.length} из ${ALL_ACHIEVEMENTS.length} получено`;
+
+            ALL_ACHIEVEMENTS.forEach(ach => {
+                const isUnlocked = unlocked.includes(ach.id);
+                if (ach.secret && !isUnlocked && !isTestMode()) {
+                    const div = document.createElement('div');
+                    div.className = 'achievement-item secret-locked';
+                    div.innerHTML = `
+                        <div class="achievement-icon">❓</div>
+                        <div class="achievement-body">
+                            <div class="achievement-title">${ach.title} <small style="color:var(--hint-color); font-size:11px;">(секретно)</small></div>
+                            <div class="achievement-desc">Выполните условие, чтобы узнать</div>
+                        </div>
+                        <div class="achievement-status">???</div>
+                    `;
+                    container.appendChild(div);
+                    return;
+                }
+                const progress = Math.min(getAchievementProgress(ach, stats), ach.target);
+                const percent = (progress / ach.target) * 100;
+
+                const div = document.createElement('div');
+                div.className = `achievement-item ${isUnlocked ? 'unlocked' : ''}`;
+                div.innerHTML = `
+                    <div class="achievement-icon">${ach.icon}</div>
+                    <div class="achievement-body">
+                        <div class="achievement-title">${ach.title}${ach.secret ? ' 🔒' : ''}</div>
+                        <div class="achievement-desc">${ach.desc} · <span class="achievement-reward">+${ach.reward} 🪙</span></div>
+                        <div class="achievement-progress-bg">
+                            <div class="achievement-progress-fill" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                    <div class="achievement-status">${isUnlocked ? '✅' : `${progress}/${ach.target}`}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // --- МАГАЗИН ---
+        function updateCoinsDisplay() {
+            const coins = getCoins();
+            const homeCount = document.getElementById('coins-count-home');
+            if (homeCount) homeCount.innerText = `${coins} 🪙`;
+            const shopBalance = document.getElementById('shop-coins-balance');
+            if (shopBalance) shopBalance.innerText = coins;
+        }
+
+        function openShopScreen() {
+            switchTab('shop');
+            renderShop();
+        }
+
+        function renderShop() {
+            const coins = getCoins();
+            const purchases = getPurchases();
+            const disabledFeatures = getDisabledFeatures();
+            const container = document.getElementById('shop-list');
+            container.innerHTML = '';
+            updateCoinsDisplay();
+
+            SHOP_ITEMS.forEach(item => {
+                const owned = purchases.includes(item.id);
+                const isDisabled = disabledFeatures.includes(item.id);
+                const canBuy = coins >= item.price && !owned;
+                
+                let btnHtml = '';
+                if (owned) {
+                    if (isDisabled) {
+                        btnHtml = `<button class="shop-buy-btn disabled-feature" onclick="toggleFeature('${item.id}', true)">Включить</button>`;
+                    } else {
+                        btnHtml = `<button class="shop-buy-btn owned" onclick="toggleFeature('${item.id}', false)">Отключить</button>`;
+                    }
+                } else {
+                    btnHtml = `<button class="shop-buy-btn" ${canBuy ? '' : 'disabled'} onclick="buyItem('${item.id}')">${item.price} 🪙</button>`;
+                }
+
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                div.innerHTML = `
+                    <div class="shop-icon">${item.icon}</div>
+                    <div class="shop-body">
+                        <div class="shop-title">${item.title}</div>
+                        <div class="shop-desc">${item.desc}</div>
+                    </div>
+                    ${btnHtml}
+                `;
+                container.appendChild(div);
+            });
         }
 
         function buyItem(id) {
             const item = SHOP_ITEMS.find(i => i.id === id);
-            if (getCoins() < item.price) return alert('Недостаточно монет');
-            
-            saveCoins(getCoins() - item.price);
-            const p = getPurch(); p.push(id); savePurch(p);
-            
-            // Включаем фичу сразу после покупки
-            const d = getDisabled().filter(f => f !== id); saveDisabled(d);
-            
-            renderAll();
+            if (!item) return;
+            const purchases = getPurchases();
+            if (purchases.includes(id)) return;
+            const coins = getCoins();
+            if (coins < item.price) return;
+
+            saveCoins(coins - item.price);
+            purchases.push(id);
+            savePurchases(purchases);
+
+            // Если купили, то сразу включаем фичу
+            let disabled = getDisabledFeatures();
+            disabled = disabled.filter(f => f !== id);
+            saveDisabledFeatures(disabled);
+
+            applyPurchases();
+            renderShop();
+            updateUI();
         }
 
         function toggleFeature(id, enable) {
-            let d = getDisabled();
-            if (enable) d = d.filter(f => f !== id);
-            else if (!d.includes(id)) d.push(id);
-            saveDisabled(d);
+            let disabled = getDisabledFeatures();
+            if (enable) {
+                disabled = disabled.filter(f => f !== id);
+            } else {
+                if (!disabled.includes(id)) disabled.push(id);
+            }
+            saveDisabledFeatures(disabled);
             
-            if (id === 'hide_balance') balanceRevealed = false;
-            renderAll();
+            if (id === 'hide_balance') balanceIsRevealed = false; // Сбрасываем показ при выкл
+            
+            applyPurchases();
+            renderShop();
+            updateUI();
         }
 
-        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function applyPurchases() {
+            const purchases = getPurchases();
+            const disabled = getDisabledFeatures();
+            
+            const hasDarkTheme = purchases.includes('dark_theme') && !disabled.includes('dark_theme');
+            document.body.classList.toggle('dark-theme', hasDarkTheme);
 
-        // --- ПРОМОКОДЫ И ТЕСТ ---
+            if (purchases.includes('coin_rain') && !disabled.includes('coin_rain')) {
+                if (!window._coinRainShown) {
+                    window._coinRainShown = true;
+                    setTimeout(showCoinRain, 600);
+                }
+            }
+            updateBadges();
+        }
+
+        function updateBadges() {
+            const badges = document.getElementById('user-badges');
+            if (!badges) return;
+            const purchases = getPurchases();
+            const disabled = getDisabledFeatures();
+            
+            let html = '';
+            if (isTestMode()) html += '<span class="test-badge">TEST</span>';
+            if (purchases.includes('gold_frame') && !disabled.includes('gold_frame')) html += '<span class="gold-frame">GOLD</span>';
+            if (purchases.includes('pro_badge') && !disabled.includes('pro_badge')) html += '<span class="pro-badge">PRO</span>';
+            badges.innerHTML = html;
+        }
+
+        function showCoinRain() {
+            for (let i = 0; i < 15; i++) {
+                const coin = document.createElement('div');
+                coin.innerText = '🪙';
+                coin.style.cssText = `
+                    position: fixed; top: -40px; left: ${Math.random() * 100}vw;
+                    font-size: ${20 + Math.random() * 20}px; z-index: 3000;
+                    pointer-events: none; transition: transform 2.5s linear, opacity 2.5s;
+                `;
+                document.body.appendChild(coin);
+                setTimeout(() => {
+                    coin.style.transform = `translateY(${window.innerHeight + 80}px) rotate(${Math.random() * 720}deg)`;
+                    coin.style.opacity = '0';
+                }, 20);
+                setTimeout(() => coin.remove(), 2800);
+            }
+        }
+
+        // --- ПРОМОКОДЫ ---
+        function openPromoModal() {
+            document.getElementById('promo-input').value = '';
+            document.getElementById('promo-modal').classList.add('active');
+        }
+        function closePromoModal() { document.getElementById('promo-modal').classList.remove('active'); }
+        function closePromoModalOnOverlay(e) { if (e.target.id === 'promo-modal') closePromoModal(); }
+
         function applyPromo() {
             const code = document.getElementById('promo-input').value.trim();
-            const used = getPromos();
-            if (!code) return alert('Введите код');
-            if (used.includes(code)) return alert('Уже использован');
-
-            if (code === 'WELCOME50') {
-                saveCoins(getCoins() + 50);
-                used.push(code); savePromos(used);
-                alert('+50 монет!');
-            } else if (code === 'LeKsDevelopment!1StarWars') {
-                setTest(true);
-                used.push(code); savePromos(used);
-                alert('Режим тестирования включен!');
-            } else {
-                alert('Неверный промокод');
+            const used = getPromosUsed();
+            if (!code) return alert('Введите промокод');
+            
+            const promo = PROMO_CODES[code];
+            
+            // Промокод на выключение тест-режима
+            if (code === 'LeKsDevelopment!1StarWars' && isTestMode()) {
+                setTestMode(false);
+                renderTestPanel();
+                updateBadges();
+                alert('🔒 Режим тестирования отключён!');
+                closePromoModal();
+                return;
             }
-            closeModal('modal-promo');
-            renderAll();
+
+            if (used.includes(code)) return alert('Этот промокод уже использован');
+            if (!promo) return alert('Неверный промокод');
+
+            if (promo.type === 'coins') {
+                saveCoins(getCoins() + promo.value);
+                used.push(code);
+                savePromosUsed(used);
+                alert(`Промокод активирован: ${promo.desc}`);
+            } else if (promo.type === 'test_mode') {
+                setTestMode(true);
+                used.push(code);
+                savePromosUsed(used);
+                checkAchievements(true);
+                applyPurchases();
+                alert('🔓 Режим тестирования активирован! Все достижения разблокированы.');
+            }
+            closePromoModal();
+            renderShop();
+            updateUI();
+            updateBadges();
+            renderTestPanel();
         }
 
+        // --- РЕФЕРАЛЫ ---
+        function renderMyReferralCode() {
+            const code = localStorage.getItem(REFERRAL_CODE_KEY) || '—';
+            const el = document.getElementById('my-referral-code');
+            if (el) el.innerText = code;
+        }
+
+        function openReferralModal() {
+            document.getElementById('referral-input').value = '';
+            document.getElementById('referral-modal').classList.add('active');
+        }
+        function closeReferralModal() { document.getElementById('referral-modal').classList.remove('active'); }
+        function closeReferralModalOnOverlay(e) { if (e.target.id === 'referral-modal') closeReferralModal(); }
+
+        function applyReferral() {
+            const code = document.getElementById('referral-input').value.trim().toUpperCase();
+            if (!code) return alert('Введите код');
+            if (localStorage.getItem(REFERRAL_USED_KEY)) return alert('Вы уже использовали реферальный код');
+            const myCode = localStorage.getItem(REFERRAL_CODE_KEY);
+            if (code === myCode) return alert('Нельзя использовать свой код');
+
+            saveCoins(getCoins() + 50);
+            localStorage.setItem(REFERRAL_USED_KEY, code);
+
+            const invitedLog = JSON.parse(localStorage.getItem('account_referral_invited_log') || '[]');
+            invitedLog.push({ code: code, from: myCode, date: new Date().toISOString() });
+            localStorage.setItem('account_referral_invited_log', JSON.stringify(invitedLog));
+
+            alert('✅ Реферальный код применён! Вы получили +50 🪙, а ваш друг — +50 🪙 (при синхронизации).');
+            closeReferralModal();
+            updateUI();
+            updateCoinsDisplay();
+        }
+
+        // --- ТЕСТОВЫЙ РЕЖИМ: панель в настройках ---
         function renderTestPanel() {
-            const c = document.getElementById('test-panel-container');
-            if (!isTest()) { c.innerHTML = ''; return; }
-            c.innerHTML = `
-                <div class="item-row" style="flex-direction:column; align-items:flex-start; border:2px solid red;">
-                    <span style="color:red; font-weight:bold; margin-bottom:8px;">🔧 Тест-режим</span>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                        <button class="shop-btn" onclick="saveCoins(getCoins()+1000); renderAll()">+1000 🪙</button>
-                        <button class="shop-btn" onclick="saveAch(ACHIEVEMENTS.map(a=>a.id)); renderAll()">Все ачивки</button>
+            const container = document.getElementById('test-panel-container');
+            if (!container) return;
+            if (!isTestMode()) { container.innerHTML = ''; return; }
+            container.innerHTML = `
+                <div class="settings-section" style="border: 2px solid #ff3b30;">
+                    <div class="settings-item" style="border-bottom: none; flex-direction: column; align-items: flex-start; gap: 8px;">
+                        <span style="color: #ff3b30; font-weight: 700;">🔧 Режим тестирования</span>
+                        <p style="font-size: 12px; color: var(--hint-color);">Все ачивки разблокированы. Доступны кнопки для изменения монет.</p>
+                        <div class="test-panel">
+                            <button onclick="testAddCoins(1000)">+1000 🪙</button>
+                            <button onclick="testAddCoins(-100)">-100 🪙</button>
+                            <button onclick="testResetCoins()">Сбросить монеты</button>
+                            <button onclick="testUnlockAll()">Разблокировать всё</button>
+                        </div>
+                        <button class="test-toggle-btn" onclick="testDisable()">Отключить тест-режим</button>
                     </div>
-                    <button class="shop-btn disabled-feature" onclick="setTest(false); renderAll()">Отключить тест</button>
                 </div>
             `;
         }
 
-        // --- АНТИЧИТ И ДОСТИЖЕНИЯ ---
-        function checkAchievements() {
-            const firstLaunch = new Date(localStorage.getItem(K_FIRST_LAUNCH)).getTime();
-            const ops = getOps().filter(o => new Date(o.date).getTime() >= firstLaunch);
+        function testAddCoins(n) { saveCoins(getCoins() + n); updateCoinsDisplay(); renderShop(); }
+        function testResetCoins() { saveCoins(0); updateCoinsDisplay(); renderShop(); }
+        function testUnlockAll() { 
+            const unlocked = ALL_ACHIEVEMENTS.map(a => a.id);
+            saveUnlockedAchievements(unlocked);
+            renderAchievements();
+            updateBadges();
+        }
+        function testDisable() { 
+            setTestMode(false); 
+            renderTestPanel(); 
+            updateBadges();
+            alert('Режим тестирования отключён. Достижения останутся разблокированными.');
+        }
+
+        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
+        function updateUI() {
+            const ops = getOperations();
+            const limits = getLimits();
+            const purchases = getPurchases();
+            const disabled = getDisabledFeatures();
+            const isHidden = purchases.includes('hide_balance') && !disabled.includes('hide_balance');
             
-            let stats = {
-                totalOps: ops.length,
-                incomeCount: ops.filter(o => o.type === 'income').length,
-                expenseCount: ops.filter(o => o.type === 'expense').length,
-                hasNightOp: ops.some(o => { const h = new Date(o.date).getHours(); return h >= 0 && h < 5; }),
-                hasBigExpense: ops.some(o => o.type === 'expense' && o.amount > 100000)
-            };
+            let totalIncome = 0, totalExpense = 0;
+            const expensesByCategory = {};
+            const sortedOps = [...ops].sort((a, b) => new Date(a.date) - new Date(b.date));
 
-            let unlocked = getAch();
-            let newly = [];
-            let coins = 0;
-
-            ACHIEVEMENTS.forEach(a => {
-                if (unlocked.includes(a.id)) return;
-                
-                let pass = false;
-                if (a.id === 'first_op') pass = stats.totalOps >= 1;
-                if (a.id === 'ten_ops') pass = stats.totalOps >= 10;
-                if (a.id === 'fifty_ops') pass = stats.totalOps >= 50;
-                if (a.id === 'first_income') pass = stats.incomeCount >= 1;
-                if (a.id === 'first_expense') pass = stats.expenseCount >= 1;
-                if (a.id === 'secret_night_owl') pass = stats.hasNightOp;
-                if (a.id === 'secret_big_spender') pass = stats.hasBigExpense;
-
-                if (pass || isTest()) {
-                    unlocked.push(a.id);
-                    newly.push(a);
-                    coins += a.reward;
+            sortedOps.forEach(op => {
+                if (op.type === 'income') totalIncome += op.amount;
+                else {
+                    totalExpense += op.amount;
+                    if (isCurrentMonth(op.date)) {
+                        expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                    }
                 }
             });
 
-            if (newly.length > 0) {
-                saveAch(unlocked);
-                saveCoins(getCoins() + coins);
-                if (!isTest()) alert(`🏆 Достижение: ${newly[0].title}! +${coins} 🪙`);
+            const incomeEl = document.getElementById('total-income');
+            const expenseEl = document.getElementById('total-expense');
+            
+            // Обработка скрытого баланса
+            const showRealValues = !isHidden || balanceIsRevealed;
+            
+            incomeEl.innerText = showRealValues ? totalIncome.toLocaleString('ru-RU') + ' ₽' : '•••• ₽';
+            expenseEl.innerText = showRealValues ? totalExpense.toLocaleString('ru-RU') + ' ₽' : '•••• ₽';
+            
+            // Добавляем класс для анимации букв, если скрыто
+            incomeEl.classList.toggle('hidden-amount', !showRealValues);
+            expenseEl.classList.toggle('hidden-amount', !showRealValues);
+
+            const limitsSection = document.getElementById('limits-section');
+            const limitsContainer = document.getElementById('limits-container');
+            
+            if (Object.keys(limits).length > 0) {
+                limitsSection.style.display = 'block';
+                limitsContainer.innerHTML = '';
+                const daysLeft = getDaysLeftInMonth();
+                
+                Object.keys(limits).forEach(cat => {
+                    const limit = limits[cat];
+                    const spent = expensesByCategory[cat] || 0;
+                    let percent = (spent / limit) * 100;
+                    if (percent > 100) percent = 100;
+                    let fillClass = percent >= 90 ? 'danger' : (percent >= 70 ? 'warning' : '');
+                    const div = document.createElement('div');
+                    div.className = 'limit-item';
+                    div.innerHTML = `
+                        <div class="limit-header">
+                            <span>${cat}</span>
+                            <span>${showRealValues ? spent.toLocaleString('ru-RU') + ' / ' + limit.toLocaleString('ru-RU') + ' ₽' : '•••• / •••• ₽'}</span>
+                        </div>
+                        <div class="limit-sub-header">
+                            <span>Потрачено в этом месяце</span>
+                            <span>Осталось дней: ${daysLeft}</span>
+                        </div>
+                        <div class="limit-progress-bg">
+                            <div class="limit-progress-fill ${fillClass}" style="width: ${percent}%"></div>
+                        </div>
+                    `;
+                    limitsContainer.appendChild(div);
+                });
+            } else {
+                limitsSection.style.display = 'none';
             }
+
+            const container = document.getElementById('home-list-container');
+            container.innerHTML = '';
+            if (ops.length === 0) { 
+                container.innerHTML = '<div class="empty-text">Нет операций</div>'; 
+                checkAchievements();
+                updateCoinsDisplay();
+                return; 
+            }
+
+            const latestOps = [...sortedOps].reverse().slice(0, 5);
+            latestOps.forEach(item => {
+                container.appendChild(createSwipeableItem(item, 'home', true));
+            });
+
+            checkAchievements();
+            updateCoinsDisplay();
         }
 
-        function clearAllData() {
-            if (!confirm('Удалить все операции? Монеты и достижения останутся.')) return;
-            localStorage.removeItem(K_OPS);
-            renderAll();
-        }
-
-        // Запуск
-        renderAll();
+        // --- СТАРТ ---
+        applyPurchases();
+        updateBadges();
+        renderTestPanel();
+        updateUI();
+        checkAchievements(true);
+        renderMyReferralCode();
     </script>
 </body>
 </html>
