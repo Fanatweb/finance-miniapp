@@ -6,7 +6,6 @@ import hmac
 import hashlib
 from urllib.parse import parse_qsl
 from datetime import datetime
-from typing import Optional
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import FastAPI, Depends, HTTPException, Header
@@ -14,8 +13,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-DATABASE_URL = os.getenv("DATABASE_URL")
+# Очищаем токен от случайных пробелов и кавычек по краям
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip().strip('"').strip("'")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 # --- Модели данных ---
 class OperationCreate(BaseModel):
@@ -37,8 +37,8 @@ class ShopToggle(BaseModel):
     item_id: str
     enable: bool
 
-# --- Инициализация БД ---
 def init_db():
+    if not DATABASE_URL: return
     conn = psycopg2.connect(DATABASE_URL)
     conn.autocommit = True
     cur = conn.cursor()
@@ -87,31 +87,34 @@ def get_db():
     finally: 
         conn.close()
 
-# --- ИДЕАЛЬНАЯ ПРОВЕРКА INIT DATA (по документации Telegram) ---
+# --- РУЧНАЯ ПРОВЕРКА INIT DATA (Без библиотек, строго по докам) ---
 def validate_telegram_data(init_data: str, bot_token: str):
     try:
-        parsed_data = dict(parse_qsl(init_data))
+        parsed_data = {}
+        for chunk in init_data.split('&'):
+            if '=' in chunk:
+                key, val = chunk.split('=', 1)
+                # Раскодируем URL-последовательности (например, %7B в {)
+                import urllib.parse
+                parsed_data[key] = urllib.parse.unquote(val)
+                
         if "hash" not in parsed_data:
             return None
-        hash_ = parsed_data.pop('hash')
+            
+        received_hash = parsed_data.pop("hash")
         
-        # Строгое формирование строки без изменения формата JSON
-        data_check_string = "\n".join(
-            f"{k}={v}" for k, v in sorted(parsed_data.items())
-        )
+        # Формируем строку строго по документации
+        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
         
-        # КЛЮЧ = "WebAppData", СООБЩЕНИЕ = bot_token
-        secret_key = hmac.new(
-            key=b"WebAppData", msg=bot_token.encode(), digestmod=hashlib.sha256
-        )
-        calculated_hash = hmac.new(
-            key=secret_key.digest(), msg=data_check_string.encode(), digestmod=hashlib.sha256
-        ).hexdigest()
-        
-        if calculated_hash == hash_:
+        secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+        calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+
+        if calculated_hash == received_hash:
             return parsed_data
         else:
-            print(f"❌ ОШИБКА ХЕША. Длина токена: {len(bot_token)}")
+            print("❌ ХЕШ НЕ СОВПАЛ!")
+            print(f"Длина токена: {len(bot_token)}")
+            print(f"Строка проверки: {data_check_string[:100]}...")
             return None
     except Exception as e:
         print(f"❌ ОШИБКА ВАЛИДАЦИИ: {e}")
@@ -126,7 +129,6 @@ def get_current_user(authorization: str = Header(None), db=Depends(get_db)):
     if not parsed_data:
         raise HTTPException(status_code=401, detail="Invalid init data")
         
-    # Парсим строку user, которую вернул parse_qsl
     user_data = json.loads(parsed_data.get("user", "{}"))
     if not user_data: 
         raise HTTPException(status_code=401, detail="No user")
