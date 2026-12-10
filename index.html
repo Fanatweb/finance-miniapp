@@ -145,6 +145,74 @@
         input, select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--secondary-bg); background-color: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none; }
         input:focus, select:focus { border-color: var(--button-color); }
         input[type="datetime-local"] { -webkit-appearance: none; }
+
+        /* --- ДОСТИЖЕНИЯ --- */
+        .achievements-banner {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; margin-bottom: 24px; border-radius: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; cursor: pointer; font-weight: 600;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            transition: transform 0.2s;
+        }
+        .achievements-banner:active { transform: scale(0.98); }
+        .achievements-banner .badge-count {
+            background: rgba(255,255,255,0.25); padding: 4px 10px;
+            border-radius: 20px; font-size: 13px;
+        }
+
+        .achievement-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px; margin-bottom: 10px;
+            background-color: var(--secondary-bg); border-radius: 14px;
+            opacity: 0.6; transition: opacity 0.3s;
+        }
+        .achievement-item.unlocked { opacity: 1; }
+        .achievement-icon {
+            font-size: 28px; width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; background: rgba(0,0,0,0.05); flex-shrink: 0;
+        }
+        .achievement-item.unlocked .achievement-icon {
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            animation: pop 0.4s ease;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.6); }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        .achievement-body { flex: 1; min-width: 0; }
+        .achievement-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+        .achievement-desc { font-size: 12px; color: var(--hint-color); margin-bottom: 6px; }
+        .achievement-progress-bg {
+            height: 5px; background: rgba(0,0,0,0.1);
+            border-radius: 3px; overflow: hidden;
+        }
+        .achievement-progress-fill {
+            height: 100%; background: var(--button-color);
+            border-radius: 3px; transition: width 0.4s ease;
+        }
+        .achievement-item.unlocked .achievement-progress-fill {
+            background: var(--income-color);
+        }
+        .achievement-status { font-size: 12px; color: var(--hint-color); white-space: nowrap; }
+        .achievement-item.unlocked .achievement-status { color: var(--income-color); font-weight: 600; }
+
+        .achievement-toast {
+            position: fixed; top: calc(20px + env(safe-area-inset-top));
+            left: 50%; transform: translateX(-50%) translateY(-120px);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 14px 20px; border-radius: 16px;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+            z-index: 2000; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: calc(100% - 32px);
+        }
+        .achievement-toast.show { transform: translateX(-50%) translateY(0); }
+        .achievement-toast .toast-icon { font-size: 28px; }
+        .achievement-toast .toast-text { font-size: 14px; }
+        .achievement-toast .toast-text b { display: block; font-size: 15px; margin-bottom: 2px; }
     </style>
 </head>
 <body>
@@ -170,6 +238,11 @@
         <div class="action-buttons">
             <button class="btn btn-income" onclick="openModal('income')">+ Доход</button>
             <button class="btn btn-expense" onclick="openModal('expense')">- Расход</button>
+        </div>
+
+        <div class="achievements-banner" onclick="openAchievementsScreen()">
+            <span>🏆 Достижения</span>
+            <span class="badge-count" id="achievements-count">0 / 0</span>
         </div>
 
         <div class="backdate-banner" onclick="openBackdateModal()">
@@ -244,6 +317,16 @@
         </div>
 
         <button class="btn btn-expense" style="margin-top: 20px;" onclick="clearAllData()">Очистить все данные</button>
+    </div>
+
+    <!-- ЭКРАН 4: ДОСТИЖЕНИЯ -->
+    <div id="screen-achievements" class="screen">
+        <button class="back-btn" onclick="switchTab('home')">← Назад</button>
+        <div class="header">
+            <h1>Достижения 🏆</h1>
+            <p id="achievements-subtitle">0 из 0 получено</p>
+        </div>
+        <div id="achievements-list"></div>
     </div>
 
     <!-- НИЖНЕЕ МЕНЮ -->
@@ -337,6 +420,15 @@
         </div>
     </div>
 
+    <!-- ТОСТ ДОСТИЖЕНИЯ -->
+    <div class="achievement-toast" id="achievement-toast">
+        <span class="toast-icon" id="toast-icon">🏆</span>
+        <span class="toast-text">
+            <b id="toast-title">Достижение!</b>
+            <span id="toast-desc"></span>
+        </span>
+    </div>
+
     <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
@@ -350,6 +442,7 @@
         const LIMITS_KEY = 'finance_limits_v1';
         const CONTROL_MODE_KEY = 'finance_control_mode';
         const CATEGORIES_KEY = 'finance_categories_v1';
+        const ACHIEVEMENTS_KEY = 'finance_achievements_v1';
         
         const PALETTE = [
             '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', 
@@ -373,13 +466,26 @@
             ]
         };
 
+        const ACHIEVEMENTS = [
+            { id: 'first_op',     icon: '🎯', title: 'Первый шаг',        desc: 'Добавьте первую операцию',              target: 1,  check: s => s.totalOps >= 1 },
+            { id: 'ten_ops',      icon: '📊', title: 'В ритме',           desc: 'Добавьте 10 операций',                  target: 10, check: s => s.totalOps >= 10 },
+            { id: 'fifty_ops',    icon: '💼', title: 'Финансист',         desc: 'Добавьте 50 операций',                  target: 50, check: s => s.totalOps >= 50 },
+            { id: 'first_income', icon: '💰', title: 'Первый доход',      desc: 'Добавьте первый доход',                 target: 1,  check: s => s.incomeCount >= 1 },
+            { id: 'first_expense',icon: '🛒', title: 'Первый расход',     desc: 'Добавьте первый расход',                target: 1,  check: s => s.expenseCount >= 1 },
+            { id: 'limit_master', icon: '🛡️', title: 'Под контролем',     desc: 'Установите хотя бы один лимит',         target: 1,  check: s => s.limitsCount >= 1 },
+            { id: 'no_overlimit', icon: '✅', title: 'Дисциплина',        desc: 'Ни один лимит не превышен',             target: 1,  check: s => s.limitsCount > 0 && s.overLimitCount === 0 },
+            { id: 'category_creator', icon: '🎨', title: 'Архитектор',    desc: 'Создайте свою категорию',               target: 1,  check: s => s.customCategories >= 1 },
+            { id: 'week_streak',  icon: '🔥', title: 'Неделя с бюджетом', desc: 'Операции в 7 разных днях',               target: 7,  check: s => s.distinctDays >= 7 },
+            { id: 'saver',        icon: '🐷', title: 'На пути к цели',    desc: 'Баланс (доходы − расходы) > 0',         target: 1,  check: s => s.balance > 0 }
+        ];
+
         let currentOperationType = 'expense';
         let currentStatsType = null;
         let currentStatsCategory = null;
         let chartInstance = null;
         let editingOperationId = null;
         let controlMode = localStorage.getItem(CONTROL_MODE_KEY) || 'buttons';
-        let categories = JSON.parse(localStorage.getItem(CATEGORIES_KEY)) || DEFAULT_CATEGORIES;
+        let categories = JSON.parse(localStorage.getItem(CATEGORIES_KEY)) || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
         
         let newCatType = 'expense';
         let selectedColor = PALETTE[0];
@@ -402,14 +508,12 @@
             return found ? found.color : '#C9CBCF';
         }
 
-        // Проверка: относится ли дата к текущему месяцу
         function isCurrentMonth(dateString) {
             const d = new Date(dateString);
             const now = new Date();
             return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
         }
 
-        // Получить количество дней до конца месяца
         function getDaysLeftInMonth() {
             const now = new Date();
             const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
@@ -431,7 +535,7 @@
 
         // --- НАВИГАЦИЯ ---
         let currentTabIndex = 0;
-        const tabs = ['home', 'stats', 'settings'];
+        const tabs = ['home', 'stats', 'settings', 'achievements'];
 
         function switchTab(tabId, element) {
             currentTabIndex = tabs.indexOf(tabId);
@@ -439,8 +543,12 @@
             document.getElementById(`screen-${tabId}`).classList.add('active');
             document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
             if (element) element.classList.add('active');
-            else document.querySelector(`.tab-item[data-tab="${tabId}"]`).classList.add('active');
+            else {
+                const tabEl = document.querySelector(`.tab-item[data-tab="${tabId}"]`);
+                if (tabEl) tabEl.classList.add('active');
+            }
             if (tabId === 'stats') goBackToStats1();
+            if (tabId === 'achievements') renderAchievements();
         }
 
         let touchStartX = 0, touchEndX = 0, touchStartY = 0, isSwipingScreen = false;
@@ -458,7 +566,7 @@
             const diffX = touchStartX - touchEndX;
             const diffY = touchStartY - touchEndY;
             if (Math.abs(diffX) > 50 && Math.abs(diffY) < 50) {
-                if (diffX > 0 && currentTabIndex < tabs.length - 1) switchTab(tabs[currentTabIndex + 1]);
+                if (diffX > 0 && currentTabIndex < 2) switchTab(tabs[currentTabIndex + 1]);
                 else if (diffX < 0 && currentTabIndex > 0) switchTab(tabs[currentTabIndex - 1]);
             }
         }, { passive: true });
@@ -703,6 +811,7 @@
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(LIMITS_KEY);
                 localStorage.removeItem(CATEGORIES_KEY);
+                localStorage.removeItem(ACHIEVEMENTS_KEY);
                 categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
                 updateUI();
             });
@@ -909,7 +1018,139 @@
             return wrapper;
         }
 
-        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА (С ЛИМИТАМИ ЗА МЕСЯЦ) ---
+        // --- ДОСТИЖЕНИЯ ---
+        function getUnlockedAchievements() {
+            const raw = localStorage.getItem(ACHIEVEMENTS_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
+        function saveUnlockedAchievements(list) {
+            localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(list));
+        }
+
+        function collectAchievementStats() {
+            const ops = getOperations();
+            const limits = getLimits();
+            const totalOps = ops.length;
+            const incomeCount = ops.filter(o => o.type === 'income').length;
+            const expenseCount = ops.filter(o => o.type === 'expense').length;
+            const limitsCount = Object.keys(limits).length;
+
+            const expensesByCategory = {};
+            ops.forEach(op => {
+                if (op.type === 'expense' && isCurrentMonth(op.date)) {
+                    expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                }
+            });
+            let overLimitCount = 0;
+            Object.keys(limits).forEach(cat => {
+                if ((expensesByCategory[cat] || 0) > limits[cat]) overLimitCount++;
+            });
+
+            const defaultIncomeNames = DEFAULT_CATEGORIES.income.map(c => c.name.toLowerCase());
+            const defaultExpenseNames = DEFAULT_CATEGORIES.expense.map(c => c.name.toLowerCase());
+            const customCategories =
+                categories.income.filter(c => !defaultIncomeNames.includes(c.name.toLowerCase())).length +
+                categories.expense.filter(c => !defaultExpenseNames.includes(c.name.toLowerCase())).length;
+
+            const days = new Set(ops.map(op => new Date(op.date).toDateString()));
+
+            let balance = 0;
+            ops.forEach(op => { balance += op.type === 'income' ? op.amount : -op.amount; });
+
+            return {
+                totalOps, incomeCount, expenseCount,
+                limitsCount, overLimitCount,
+                customCategories,
+                distinctDays: days.size,
+                balance
+            };
+        }
+
+        function getAchievementProgress(ach, stats) {
+            switch (ach.id) {
+                case 'first_op': case 'ten_ops': case 'fifty_ops': return stats.totalOps;
+                case 'first_income': return stats.incomeCount;
+                case 'first_expense': return stats.expenseCount;
+                case 'limit_master': return stats.limitsCount;
+                case 'no_overlimit': return (stats.limitsCount > 0 && stats.overLimitCount === 0) ? 1 : 0;
+                case 'category_creator': return stats.customCategories;
+                case 'week_streak': return stats.distinctDays;
+                case 'saver': return stats.balance > 0 ? 1 : 0;
+                default: return 0;
+            }
+        }
+
+        function checkAchievements(silent = false) {
+            const stats = collectAchievementStats();
+            let unlocked = getUnlockedAchievements();
+            const newlyUnlocked = [];
+
+            ACHIEVEMENTS.forEach(ach => {
+                if (!unlocked.includes(ach.id) && ach.check(stats)) {
+                    unlocked.push(ach.id);
+                    newlyUnlocked.push(ach);
+                }
+            });
+
+            if (newlyUnlocked.length > 0) {
+                saveUnlockedAchievements(unlocked);
+                if (!silent) {
+                    newlyUnlocked.forEach((ach, i) => {
+                        setTimeout(() => showAchievementToast(ach), i * 1800);
+                    });
+                }
+            }
+
+            const counter = document.getElementById('achievements-count');
+            if (counter) counter.innerText = `${unlocked.length} / ${ACHIEVEMENTS.length}`;
+        }
+
+        function showAchievementToast(ach) {
+            const toast = document.getElementById('achievement-toast');
+            document.getElementById('toast-icon').innerText = ach.icon;
+            document.getElementById('toast-title').innerText = ach.title;
+            document.getElementById('toast-desc').innerText = 'Достижение получено!';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function openAchievementsScreen() {
+            switchTab('achievements');
+            renderAchievements();
+        }
+
+        function renderAchievements() {
+            const stats = collectAchievementStats();
+            const unlocked = getUnlockedAchievements();
+            const container = document.getElementById('achievements-list');
+            container.innerHTML = '';
+
+            const subtitle = document.getElementById('achievements-subtitle');
+            if (subtitle) subtitle.innerText = `${unlocked.length} из ${ACHIEVEMENTS.length} получено`;
+
+            ACHIEVEMENTS.forEach(ach => {
+                const isUnlocked = unlocked.includes(ach.id);
+                const progress = Math.min(getAchievementProgress(ach, stats), ach.target);
+                const percent = (progress / ach.target) * 100;
+
+                const div = document.createElement('div');
+                div.className = `achievement-item ${isUnlocked ? 'unlocked' : ''}`;
+                div.innerHTML = `
+                    <div class="achievement-icon">${ach.icon}</div>
+                    <div class="achievement-body">
+                        <div class="achievement-title">${ach.title}</div>
+                        <div class="achievement-desc">${ach.desc}</div>
+                        <div class="achievement-progress-bg">
+                            <div class="achievement-progress-fill" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                    <div class="achievement-status">${isUnlocked ? '✅' : `${progress}/${ach.target}`}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
         function updateUI() {
             const ops = getOperations();
             const limits = getLimits();
@@ -919,11 +1160,9 @@
             const sortedOps = [...ops].sort((a, b) => new Date(a.date) - new Date(b.date));
 
             sortedOps.forEach(op => {
-                // Общие суммы считаем за все время
                 if (op.type === 'income') totalIncome += op.amount;
                 else {
                     totalExpense += op.amount;
-                    // Для лимитов считаем только траты текущего месяца!
                     if (isCurrentMonth(op.date)) {
                         expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
                     }
@@ -933,7 +1172,6 @@
             document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
 
-            // Лимиты (с индикатором месяца)
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
             
@@ -969,18 +1207,24 @@
                 limitsSection.style.display = 'none';
             }
 
-            // Последние операции
             const container = document.getElementById('home-list-container');
             container.innerHTML = '';
-            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
+            if (ops.length === 0) { 
+                container.innerHTML = '<div class="empty-text">Нет операций</div>'; 
+                checkAchievements();
+                return; 
+            }
 
-            const latestOps = sortedOps.reverse().slice(0, 5);
+            const latestOps = [...sortedOps].reverse().slice(0, 5);
             latestOps.forEach(item => {
                 container.appendChild(createSwipeableItem(item, 'home', true));
             });
+
+            checkAchievements();
         }
 
         updateUI();
+        checkAchievements(true);
     </script>
 </body>
 </html>
