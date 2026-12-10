@@ -20,6 +20,14 @@
             --warning-color: #ffcc00;
             --danger-color: #ff3b30;
             --edit-color: #2481cc;
+            --gold: #ffd700;
+        }
+
+        body.dark-theme {
+            --bg-color: #1c1c1e;
+            --text-color: #ffffff;
+            --hint-color: #8e8e93;
+            --secondary-bg: #2c2c2e;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,6 +39,7 @@
             padding-bottom: 80px;
             padding-top: env(safe-area-inset-top);
             overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
         }
 
         .screen { display: none; padding: 16px; animation: fadeIn 0.3s ease-out; }
@@ -51,10 +60,12 @@
         .action-buttons { display: flex; gap: 12px; margin-bottom: 16px; }
         .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; text-align: center; }
         .btn:active { opacity: 0.7; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .btn-income { background-color: var(--income-color); color: white; }
         .btn-expense { background-color: var(--expense-color); color: white; }
         .btn-primary { background-color: var(--button-color); color: white; }
         .btn-secondary { background-color: var(--secondary-bg); color: var(--text-color); }
+        .btn-gold { background: linear-gradient(135deg, #ffd700, #ffb700); color: #000; }
 
         .backdate-banner {
             display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -85,7 +96,6 @@
         .delete-btn:active { color: var(--danger-color); }
         .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
 
-        /* --- Лимиты (с индикатором месяца) --- */
         .limits-container { margin-bottom: 24px; }
         .limit-item { background-color: var(--secondary-bg); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
         .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
@@ -149,7 +159,7 @@
         /* --- ДОСТИЖЕНИЯ --- */
         .achievements-banner {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 14px 16px; margin-bottom: 24px; border-radius: 16px;
+            padding: 14px 16px; margin-bottom: 12px; border-radius: 16px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white; cursor: pointer; font-weight: 600;
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
@@ -158,6 +168,20 @@
         .achievements-banner:active { transform: scale(0.98); }
         .achievements-banner .badge-count {
             background: rgba(255,255,255,0.25); padding: 4px 10px;
+            border-radius: 20px; font-size: 13px;
+        }
+
+        .shop-banner {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; margin-bottom: 24px; border-radius: 16px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%);
+            color: #000; cursor: pointer; font-weight: 600;
+            box-shadow: 0 4px 12px rgba(255, 165, 0, 0.3);
+            transition: transform 0.2s;
+        }
+        .shop-banner:active { transform: scale(0.98); }
+        .shop-banner .coins-count {
+            background: rgba(0,0,0,0.15); padding: 4px 10px;
             border-radius: 20px; font-size: 13px;
         }
 
@@ -198,6 +222,7 @@
         }
         .achievement-status { font-size: 12px; color: var(--hint-color); white-space: nowrap; }
         .achievement-item.unlocked .achievement-status { color: var(--income-color); font-weight: 600; }
+        .achievement-reward { font-size: 11px; color: var(--gold); font-weight: 700; }
 
         .achievement-toast {
             position: fixed; top: calc(20px + env(safe-area-inset-top));
@@ -213,6 +238,54 @@
         .achievement-toast .toast-icon { font-size: 28px; }
         .achievement-toast .toast-text { font-size: 14px; }
         .achievement-toast .toast-text b { display: block; font-size: 15px; margin-bottom: 2px; }
+
+        /* --- МАГАЗИН --- */
+        .shop-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 16px; margin-bottom: 10px;
+            background-color: var(--secondary-bg); border-radius: 14px;
+        }
+        .shop-icon {
+            font-size: 26px; width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; background: rgba(0,0,0,0.05); flex-shrink: 0;
+        }
+        .shop-body { flex: 1; min-width: 0; }
+        .shop-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+        .shop-desc { font-size: 12px; color: var(--hint-color); }
+        .shop-buy-btn {
+            padding: 8px 14px; border-radius: 10px; border: none;
+            font-weight: 700; font-size: 13px; cursor: pointer;
+            background: linear-gradient(135deg, #ffd700, #ffb700); color: #000;
+            white-space: nowrap;
+        }
+        .shop-buy-btn:disabled {
+            background: var(--hint-color); color: var(--bg-color);
+            opacity: 0.5; cursor: not-allowed;
+        }
+        .shop-buy-btn.owned {
+            background: var(--income-color); color: white;
+        }
+        .coins-balance {
+            display: flex; align-items: center; gap: 8px;
+            padding: 16px; margin-bottom: 20px; border-radius: 16px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%);
+            color: #000; font-weight: 700; font-size: 22px;
+        }
+        .coins-balance small { font-size: 13px; font-weight: 600; opacity: 0.7; }
+
+        /* Бейджи на главной */
+        .gold-frame {
+            display: inline-block; padding: 2px 8px; border-radius: 20px;
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            color: #000; font-size: 11px; font-weight: 700; margin-left: 6px;
+        }
+        .pro-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white; font-size: 11px; font-weight: 700; margin-left: 6px;
+        }
+        .hidden-amount { letter-spacing: 2px; }
     </style>
 </head>
 <body>
@@ -220,7 +293,7 @@
     <!-- ЭКРАН 1: ГЛАВНАЯ -->
     <div id="screen-home" class="screen active">
         <div class="header">
-            <h1>Привет, <span id="user-name">Пользователь</span>! 👋</h1>
+            <h1>Привет, <span id="user-name">Пользователь</span><span id="user-badges"></span>! 👋</h1>
             <p>Ваш финансовый обзор</p>
         </div>
 
@@ -243,6 +316,11 @@
         <div class="achievements-banner" onclick="openAchievementsScreen()">
             <span>🏆 Достижения</span>
             <span class="badge-count" id="achievements-count">0 / 0</span>
+        </div>
+
+        <div class="shop-banner" onclick="openShopScreen()">
+            <span>🛒 Магазин наград</span>
+            <span class="coins-count" id="coins-count-home">0 🪙</span>
         </div>
 
         <div class="backdate-banner" onclick="openBackdateModal()">
@@ -327,6 +405,21 @@
             <p id="achievements-subtitle">0 из 0 получено</p>
         </div>
         <div id="achievements-list"></div>
+    </div>
+
+    <!-- ЭКРАН 5: МАГАЗИН -->
+    <div id="screen-shop" class="screen">
+        <button class="back-btn" onclick="switchTab('home')">← Назад</button>
+        <div class="header">
+            <h1>Магазин наград 🛒</h1>
+            <p>Тратьте монеты за достижения</p>
+        </div>
+        <div class="coins-balance">
+            <span>🪙</span>
+            <span id="shop-coins-balance">0</span>
+            <small>монет</small>
+        </div>
+        <div id="shop-list"></div>
     </div>
 
     <!-- НИЖНЕЕ МЕНЮ -->
@@ -443,6 +536,8 @@
         const CONTROL_MODE_KEY = 'finance_control_mode';
         const CATEGORIES_KEY = 'finance_categories_v1';
         const ACHIEVEMENTS_KEY = 'finance_achievements_v1';
+        const COINS_KEY = 'finance_coins_v1';
+        const PURCHASES_KEY = 'finance_purchases_v1';
         
         const PALETTE = [
             '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', 
@@ -466,17 +561,28 @@
             ]
         };
 
+        // Достижения теперь с наградой в монетах
         const ACHIEVEMENTS = [
-            { id: 'first_op',     icon: '🎯', title: 'Первый шаг',        desc: 'Добавьте первую операцию',              target: 1,  check: s => s.totalOps >= 1 },
-            { id: 'ten_ops',      icon: '📊', title: 'В ритме',           desc: 'Добавьте 10 операций',                  target: 10, check: s => s.totalOps >= 10 },
-            { id: 'fifty_ops',    icon: '💼', title: 'Финансист',         desc: 'Добавьте 50 операций',                  target: 50, check: s => s.totalOps >= 50 },
-            { id: 'first_income', icon: '💰', title: 'Первый доход',      desc: 'Добавьте первый доход',                 target: 1,  check: s => s.incomeCount >= 1 },
-            { id: 'first_expense',icon: '🛒', title: 'Первый расход',     desc: 'Добавьте первый расход',                target: 1,  check: s => s.expenseCount >= 1 },
-            { id: 'limit_master', icon: '🛡️', title: 'Под контролем',     desc: 'Установите хотя бы один лимит',         target: 1,  check: s => s.limitsCount >= 1 },
-            { id: 'no_overlimit', icon: '✅', title: 'Дисциплина',        desc: 'Ни один лимит не превышен',             target: 1,  check: s => s.limitsCount > 0 && s.overLimitCount === 0 },
-            { id: 'category_creator', icon: '🎨', title: 'Архитектор',    desc: 'Создайте свою категорию',               target: 1,  check: s => s.customCategories >= 1 },
-            { id: 'week_streak',  icon: '🔥', title: 'Неделя с бюджетом', desc: 'Операции в 7 разных днях',               target: 7,  check: s => s.distinctDays >= 7 },
-            { id: 'saver',        icon: '🐷', title: 'На пути к цели',    desc: 'Баланс (доходы − расходы) > 0',         target: 1,  check: s => s.balance > 0 }
+            { id: 'first_op',     icon: '🎯', title: 'Первый шаг',        desc: 'Добавьте первую операцию',              target: 1,  reward: 10,  check: s => s.totalOps >= 1 },
+            { id: 'ten_ops',      icon: '📊', title: 'В ритме',           desc: 'Добавьте 10 операций',                  target: 10, reward: 25,  check: s => s.totalOps >= 10 },
+            { id: 'fifty_ops',    icon: '💼', title: 'Финансист',         desc: 'Добавьте 50 операций',                  target: 50, reward: 100, check: s => s.totalOps >= 50 },
+            { id: 'first_income', icon: '💰', title: 'Первый доход',      desc: 'Добавьте первый доход',                 target: 1,  reward: 10,  check: s => s.incomeCount >= 1 },
+            { id: 'first_expense',icon: '🛒', title: 'Первый расход',     desc: 'Добавьте первый расход',                target: 1,  reward: 10,  check: s => s.expenseCount >= 1 },
+            { id: 'limit_master', icon: '🛡️', title: 'Под контролем',     desc: 'Установите хотя бы один лимит',         target: 1,  reward: 30,  check: s => s.limitsCount >= 1 },
+            { id: 'no_overlimit', icon: '✅', title: 'Дисциплина',        desc: 'Ни один лимит не превышен',             target: 1,  reward: 50,  check: s => s.limitsCount > 0 && s.overLimitCount === 0 },
+            { id: 'category_creator', icon: '🎨', title: 'Архитектор',    desc: 'Создайте свою категорию',               target: 1,  reward: 25,  check: s => s.customCategories >= 1 },
+            { id: 'week_streak',  icon: '🔥', title: 'Неделя с бюджетом', desc: 'Операции в 7 разных днях',               target: 7,  reward: 70,  check: s => s.distinctDays >= 7 },
+            { id: 'saver',        icon: '🐷', title: 'На пути к цели',    desc: 'Баланс (доходы − расходы) > 0',         target: 1,  reward: 40,  check: s => s.balance > 0 }
+        ];
+
+        // Товары магазина
+        const SHOP_ITEMS = [
+            { id: 'dark_theme',    icon: '🌙', title: 'Тёмная тема',              desc: 'Переключить оформление на тёмное',            price: 50,  permanent: true },
+            { id: 'gold_frame',    icon: '👑', title: 'Золотая рамка',            desc: 'Бейдж «GOLD» рядом с вашим именем',           price: 100, permanent: true },
+            { id: 'hide_balance',  icon: '🙈', title: 'Скрыть баланс',            desc: 'Суммы на главной заменяются на ••••',         price: 80,  permanent: true },
+            { id: 'pro_badge',     icon: '⭐', title: 'Значок «Профи»',           desc: 'Показывает, что вы опытный пользователь',     price: 200, permanent: true },
+            { id: 'extra_colors',  icon: '🎨', title: 'Расширенная палитра',      desc: 'Больше цветов для категорий',                 price: 120, permanent: true },
+            { id: 'coin_rain',     icon: '🎉', title: 'Золотой дождь',            desc: 'Анимация монет при открытии приложения',      price: 150, permanent: true }
         ];
 
         let currentOperationType = 'expense';
@@ -496,6 +602,10 @@
         function getLimits() { const data = localStorage.getItem(LIMITS_KEY); return data ? JSON.parse(data) : {}; }
         function saveLimits(limits) { localStorage.setItem(LIMITS_KEY, JSON.stringify(limits)); }
         function saveCategories() { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); }
+        function getCoins() { const v = localStorage.getItem(COINS_KEY); return v ? parseInt(v, 10) : 0; }
+        function saveCoins(n) { localStorage.setItem(COINS_KEY, String(n)); }
+        function getPurchases() { const raw = localStorage.getItem(PURCHASES_KEY); return raw ? JSON.parse(raw) : []; }
+        function savePurchases(list) { localStorage.setItem(PURCHASES_KEY, JSON.stringify(list)); }
 
         function formatDateTime(isoString) {
             const date = new Date(isoString);
@@ -535,7 +645,7 @@
 
         // --- НАВИГАЦИЯ ---
         let currentTabIndex = 0;
-        const tabs = ['home', 'stats', 'settings', 'achievements'];
+        const tabs = ['home', 'stats', 'settings', 'achievements', 'shop'];
 
         function switchTab(tabId, element) {
             currentTabIndex = tabs.indexOf(tabId);
@@ -549,6 +659,7 @@
             }
             if (tabId === 'stats') goBackToStats1();
             if (tabId === 'achievements') renderAchievements();
+            if (tabId === 'shop') renderShop();
         }
 
         let touchStartX = 0, touchEndX = 0, touchStartY = 0, isSwipingScreen = false;
@@ -628,7 +739,11 @@
             
             const picker = document.getElementById('color-picker');
             picker.innerHTML = '';
-            PALETTE.forEach(color => {
+            const palette = getPurchases().includes('extra_colors') ? PALETTE.concat([
+                '#ff006e', '#8338ec', '#3a86ff', '#06ffa5', '#ffbe0b',
+                '#fb5607', '#ff006e', '#b5179e', '#7209b7', '#4cc9f0'
+            ]) : PALETTE;
+            palette.forEach(color => {
                 const div = document.createElement('div');
                 div.className = `color-option ${color === selectedColor ? 'selected' : ''}`;
                 div.style.backgroundColor = color;
@@ -812,6 +927,8 @@
                 localStorage.removeItem(LIMITS_KEY);
                 localStorage.removeItem(CATEGORIES_KEY);
                 localStorage.removeItem(ACHIEVEMENTS_KEY);
+                localStorage.removeItem(COINS_KEY);
+                localStorage.removeItem(PURCHASES_KEY);
                 categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
                 updateUI();
             });
@@ -1084,16 +1201,21 @@
             const stats = collectAchievementStats();
             let unlocked = getUnlockedAchievements();
             const newlyUnlocked = [];
+            let coinsEarned = 0;
 
             ACHIEVEMENTS.forEach(ach => {
                 if (!unlocked.includes(ach.id) && ach.check(stats)) {
                     unlocked.push(ach.id);
                     newlyUnlocked.push(ach);
+                    coinsEarned += ach.reward;
                 }
             });
 
             if (newlyUnlocked.length > 0) {
                 saveUnlockedAchievements(unlocked);
+                if (coinsEarned > 0) {
+                    saveCoins(getCoins() + coinsEarned);
+                }
                 if (!silent) {
                     newlyUnlocked.forEach((ach, i) => {
                         setTimeout(() => showAchievementToast(ach), i * 1800);
@@ -1101,15 +1223,14 @@
                 }
             }
 
-            const counter = document.getElementById('achievements-count');
-            if (counter) counter.innerText = `${unlocked.length} / ${ACHIEVEMENTS.length}`;
+            updateCoinsDisplay();
         }
 
         function showAchievementToast(ach) {
             const toast = document.getElementById('achievement-toast');
             document.getElementById('toast-icon').innerText = ach.icon;
             document.getElementById('toast-title').innerText = ach.title;
-            document.getElementById('toast-desc').innerText = 'Достижение получено!';
+            document.getElementById('toast-desc').innerText = `+${ach.reward} 🪙 монет!`;
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3000);
         }
@@ -1139,7 +1260,7 @@
                     <div class="achievement-icon">${ach.icon}</div>
                     <div class="achievement-body">
                         <div class="achievement-title">${ach.title}</div>
-                        <div class="achievement-desc">${ach.desc}</div>
+                        <div class="achievement-desc">${ach.desc} · <span class="achievement-reward">+${ach.reward} 🪙</span></div>
                         <div class="achievement-progress-bg">
                             <div class="achievement-progress-fill" style="width: ${percent}%"></div>
                         </div>
@@ -1150,10 +1271,114 @@
             });
         }
 
+        // --- МАГАЗИН ---
+        function updateCoinsDisplay() {
+            const coins = getCoins();
+            const homeCount = document.getElementById('coins-count-home');
+            if (homeCount) homeCount.innerText = `${coins} 🪙`;
+            const shopBalance = document.getElementById('shop-coins-balance');
+            if (shopBalance) shopBalance.innerText = coins;
+        }
+
+        function openShopScreen() {
+            switchTab('shop');
+            renderShop();
+        }
+
+        function renderShop() {
+            const coins = getCoins();
+            const purchases = getPurchases();
+            const container = document.getElementById('shop-list');
+            container.innerHTML = '';
+            updateCoinsDisplay();
+
+            SHOP_ITEMS.forEach(item => {
+                const owned = purchases.includes(item.id);
+                const canBuy = coins >= item.price && !owned;
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                div.innerHTML = `
+                    <div class="shop-icon">${item.icon}</div>
+                    <div class="shop-body">
+                        <div class="shop-title">${item.title}</div>
+                        <div class="shop-desc">${item.desc}</div>
+                    </div>
+                    <button class="shop-buy-btn ${owned ? 'owned' : ''}" 
+                        ${owned ? 'disabled' : (canBuy ? '' : 'disabled')}
+                        onclick="buyItem('${item.id}')">
+                        ${owned ? '✓ Куплено' : `${item.price} 🪙`}
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function buyItem(id) {
+            const item = SHOP_ITEMS.find(i => i.id === id);
+            if (!item) return;
+            const purchases = getPurchases();
+            if (purchases.includes(id)) return;
+            const coins = getCoins();
+            if (coins < item.price) return;
+
+            saveCoins(coins - item.price);
+            purchases.push(id);
+            savePurchases(purchases);
+
+            applyPurchases();
+            renderShop();
+            updateUI();
+        }
+
+        function applyPurchases() {
+            const purchases = getPurchases();
+            document.body.classList.toggle('dark-theme', purchases.includes('dark_theme'));
+
+            const badges = document.getElementById('user-badges');
+            if (badges) {
+                let html = '';
+                if (purchases.includes('gold_frame')) html += '<span class="gold-frame">GOLD</span>';
+                if (purchases.includes('pro_badge')) html += '<span class="pro-badge">PRO</span>';
+                badges.innerHTML = html;
+            }
+
+            const hideBalance = purchases.includes('hide_balance');
+            document.querySelectorAll('#total-income, #total-expense').forEach(el => {
+                el.classList.toggle('hidden-amount', hideBalance);
+            });
+
+            if (purchases.includes('coin_rain')) {
+                // простая анимация монет при загрузке (один раз за сессию)
+                if (!window._coinRainShown) {
+                    window._coinRainShown = true;
+                    setTimeout(showCoinRain, 600);
+                }
+            }
+        }
+
+        function showCoinRain() {
+            for (let i = 0; i < 15; i++) {
+                const coin = document.createElement('div');
+                coin.innerText = '🪙';
+                coin.style.cssText = `
+                    position: fixed; top: -40px; left: ${Math.random() * 100}vw;
+                    font-size: ${20 + Math.random() * 20}px; z-index: 3000;
+                    pointer-events: none; transition: transform 2.5s linear, opacity 2.5s;
+                `;
+                document.body.appendChild(coin);
+                setTimeout(() => {
+                    coin.style.transform = `translateY(${window.innerHeight + 80}px) rotate(${Math.random() * 720}deg)`;
+                    coin.style.opacity = '0';
+                }, 20);
+                setTimeout(() => coin.remove(), 2800);
+            }
+        }
+
         // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
         function updateUI() {
             const ops = getOperations();
             const limits = getLimits();
+            const hideBalance = getPurchases().includes('hide_balance');
             
             let totalIncome = 0, totalExpense = 0;
             const expensesByCategory = {};
@@ -1169,8 +1394,10 @@
                 }
             });
 
-            document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
+            const incomeEl = document.getElementById('total-income');
+            const expenseEl = document.getElementById('total-expense');
+            incomeEl.innerText = hideBalance ? '•••• ₽' : totalIncome.toLocaleString('ru-RU') + ' ₽';
+            expenseEl.innerText = hideBalance ? '•••• ₽' : totalExpense.toLocaleString('ru-RU') + ' ₽';
 
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
@@ -1212,6 +1439,7 @@
             if (ops.length === 0) { 
                 container.innerHTML = '<div class="empty-text">Нет операций</div>'; 
                 checkAchievements();
+                updateCoinsDisplay();
                 return; 
             }
 
@@ -1221,8 +1449,11 @@
             });
 
             checkAchievements();
+            updateCoinsDisplay();
         }
 
+        // Применяем покупки при загрузке
+        applyPurchases();
         updateUI();
         checkAchievements(true);
     </script>
