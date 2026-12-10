@@ -14,35 +14,36 @@
             --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
             --income-color: #34c759;
             --expense-color: #ff3b30;
-            --danger-color: #ff3b30;
+            --gold: #ffd700;
         }
         body.dark-theme {
             --bg-color: #1c1c1e; --text-color: #ffffff; --hint-color: #8e8e93; --secondary-bg: #2c2c2e;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-color); padding-bottom: 80px; padding-top: env(safe-area-inset-top); }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background: var(--bg-color); color: var(--text-color); padding-bottom: 80px; padding-top: env(safe-area-inset-top); transition: background 0.3s; }
         
         .screen { display: none; padding: 16px; animation: fadeIn 0.3s; }
         .screen.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
         
         .header h1 { font-size: 24px; margin-bottom: 4px; }
         .header p { color: var(--hint-color); font-size: 14px; margin-bottom: 20px; }
         
         .dashboard { display: flex; gap: 12px; margin-bottom: 20px; }
-        .card { flex: 1; padding: 16px; border-radius: 16px; background: var(--secondary-bg); cursor: pointer; }
+        .card { flex: 1; padding: 16px; border-radius: 16px; background: var(--secondary-bg); cursor: pointer; transition: transform 0.1s; }
+        .card:active { transform: scale(0.98); }
         .card-title { font-size: 12px; color: var(--hint-color); text-transform: uppercase; }
         .card-amount { font-size: 20px; font-weight: bold; margin-top: 4px; }
         .card.income .card-amount { color: var(--income-color); }
         .card.expense .card-amount { color: var(--expense-color); }
         
         .action-buttons { display: flex; gap: 12px; margin-bottom: 16px; }
-        .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; color: #fff; }
+        .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; color: #fff; text-align: center; }
+        .btn:active { opacity: 0.8; }
         .btn-income { background: var(--income-color); }
         .btn-expense { background: var(--expense-color); }
         .btn-primary { background: var(--button-color); color: white; }
-        .btn-secondary { background: var(--secondary-bg); color: var(--text-color); }
-
+        
         .banner { display: flex; justify-content: space-between; padding: 14px 16px; margin-bottom: 12px; border-radius: 16px; color: white; cursor: pointer; font-weight: 600; }
         .bg-achieve { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
         .bg-shop { background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%); color: #000; }
@@ -61,14 +62,21 @@
         input, select { width: 100%; padding: 14px; border-radius: 12px; border: none; background: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none; }
         
         .item-row { display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--secondary-bg); border-radius: 12px; margin-bottom: 8px; }
-        .shop-btn { padding: 8px 14px; border-radius: 10px; border: none; font-weight: bold; background: #ffd700; cursor: pointer; }
+        .shop-btn { padding: 8px 14px; border-radius: 10px; border: none; font-weight: bold; background: #ffd700; cursor: pointer; color: #000; }
         .shop-btn.owned { background: var(--income-color); color: white; }
         .shop-btn.disabled-feature { background: transparent; border: 1px solid var(--hint-color); color: var(--text-color); }
         
         .hidden-amount { letter-spacing: 2px; }
+        
+        /* Индикатор загрузки и ошибок */
+        #loader { position: fixed; inset: 0; background: var(--bg-color); display: flex; justify-content: center; align-items: center; z-index: 9999; font-size: 18px; color: var(--hint-color); }
+        #error-box { display: none; padding: 20px; background: #ff3b30; color: white; border-radius: 12px; margin: 16px; text-align: center; }
     </style>
 </head>
 <body>
+
+    <div id="loader">Загрузка данных...</div>
+    <div id="error-box"></div>
 
     <!-- ГЛАВНАЯ -->
     <div id="screen-home" class="screen active">
@@ -90,11 +98,11 @@
             <button class="btn btn-income" onclick="openOpModal('income')">+ Доход</button>
             <button class="btn btn-expense" onclick="openOpModal('expense')">- Расход</button>
         </div>
-        <div class="banner bg-achieve" onclick="switchTab('achievements')">
+        <div class="banner bg-achieve" onclick="switchTab('achievements', this)">
             <span>🏆 Достижения</span>
             <span id="achieve-count">0 / 0</span>
         </div>
-        <div class="banner bg-shop" onclick="switchTab('shop')">
+        <div class="banner bg-shop" onclick="switchTab('shop', this)">
             <span>🛒 Магазин</span>
             <span id="coins-home">0 🪙</span>
         </div>
@@ -109,17 +117,16 @@
         <div class="header"><h1>Настройки ⚙️</h1></div>
         <div class="item-row">
             <span>Промокод</span>
-            <button class="shop-btn" onclick="openPromoModal()">Ввести</button>
+            <button class="shop-btn" onclick="openModal('modal-promo')">Ввести</button>
         </div>
         <div class="item-row">
             <span>Реферальный код</span>
-            <button class="shop-btn" onclick="openRefModal()">Ввести</button>
+            <button class="shop-btn" onclick="openModal('modal-ref')">Ввести</button>
         </div>
         <div class="item-row" style="flex-direction:column; align-items:flex-start; gap:4px;">
-            <span>Ваш код</span>
+            <span>Ваш код (поделитесь с другом)</span>
             <span style="color:var(--button-color); font-weight:bold;" id="my-ref-code">...</span>
         </div>
-        <button class="btn btn-expense" style="margin-top:20px; width:100%;" onclick="testDisable()" id="disable-test-btn" style="display:none;">Отключить тест-режим</button>
     </div>
 
     <!-- МАГАЗИН -->
@@ -136,15 +143,15 @@
 
     <!-- МЕНЮ -->
     <div class="tab-bar">
-        <div class="tab-item active" onclick="switchTab('home')">Главная</div>
-        <div class="tab-item" onclick="switchTab('settings')">Настройки</div>
+        <div class="tab-item active" onclick="switchTab('home', this)">Главная</div>
+        <div class="tab-item" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
     <!-- МОДАЛКИ -->
     <div class="modal-overlay" id="modal-op" onclick="closeModal('modal-op')">
         <div class="modal-content" onclick="event.stopPropagation()">
             <h2 id="op-title" style="margin-bottom:16px;">Новая операция</h2>
-            <div class="input-group"><label>Сумма</label><input type="number" id="op-amount" placeholder="0"></div>
+            <div class="input-group"><label>Сумма</label><input type="number" id="op-amount" placeholder="0" inputmode="decimal"></div>
             <div class="input-group"><label>Категория</label><select id="op-category"></select></div>
             <button class="btn btn-primary" onclick="saveOperation()" style="width:100%;">Записать</button>
         </div>
@@ -167,13 +174,20 @@
     </div>
 
     <script>
-        // ВСТАВЬТЕ СЮДА ВАШ ДОМЕН ИЗ RAILWAY
         const API_BASE = "https://finance-miniapp-production-3d164766.up.railway.app"; 
-        
+
         const tg = window.Telegram.WebApp;
-        tg.ready(); tg.expand();
+        tg.ready(); 
+        tg.expand();
         
-        // Глобальное состояние
+        // Проверка, запущены ли мы в Telegram
+        if (!tg.initData) {
+            document.getElementById('loader').style.display = 'none';
+            const err = document.getElementById('error-box');
+            err.style.display = 'block';
+            err.innerHTML = "<b>Ошибка:</b> Приложение открыто вне Telegram.<br><br>Пожалуйста, откройте Mini App через бота в Telegram.";
+        }
+
         let state = {
             user: null,
             operations: [],
@@ -201,24 +215,32 @@
             { id: 'coin_rain', icon: '🎉', title: 'Золотой дождь', price: 150 }
         ];
 
-        // API Запросы
+        // Функция запросов к серверу
         async function apiFetch(path, options = {}) {
             const res = await fetch(API_BASE + path, {
                 ...options,
                 headers: {
+                    // Отправляем initData ровно в том виде, в котором его дал Telegram
                     "Authorization": "Tg " + tg.initData,
                     "Content-Type": "application/json",
                     ...(options.headers || {})
                 }
             });
+            
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
+                // Если сервер вернул 401 (Invalid init data), показываем понятную ошибку
+                if (res.status === 401) {
+                    throw new Error("Ошибка авторизации (неверный BOT_TOKEN на сервере или устаревшие данные)");
+                }
                 throw new Error(err.detail || "Ошибка сервера");
             }
             return res.json();
         }
 
         async function loadData() {
+            if (!tg.initData) return;
+            
             try {
                 const me = await apiFetch("/api/me");
                 state.user = me.user;
@@ -229,29 +251,31 @@
                 state.operations = ops.operations;
                 
                 if (state.categories.income.length === 0) {
-                    // Если категорий нет, ставим дефолтные
                     state.categories = {
                         income: [{name:'Зарплата', color:'#34c759'}, {name:'Другое', color:'#C9CBCF'}],
                         expense: [{name:'Еда', color:'#FF6384'}, {name:'Транспорт', color:'#36A2EB'}, {name:'Другое', color:'#C9CBCF'}]
                     };
                 }
+                
+                document.getElementById('loader').style.display = 'none';
                 renderAll();
             } catch (e) {
-                alert("Ошибка загрузки: " + e.message);
+                document.getElementById('loader').style.display = 'none';
+                const errBox = document.getElementById('error-box');
+                errBox.style.display = 'block';
+                errBox.innerHTML = "<b>Ошибка загрузки:</b><br>" + e.message;
             }
         }
 
         function renderAll() {
             if (!state.user) return;
             
-            // Имя и бейджи
-            document.getElementById('user-name').innerText = state.user.first_name;
+            document.getElementById('user-name').innerText = state.user.first_name || "Пользователь";
             let badges = '';
             if (state.user.test_mode) badges += '<span style="font-size:10px; background:red; color:white; padding:2px 6px; border-radius:10px; margin-left:6px;">TEST</span>';
             if (state.user.purchases.includes('gold_frame') && !state.user.disabled_features.includes('gold_frame')) badges += '<span style="font-size:10px; background:gold; color:black; padding:2px 6px; border-radius:10px; margin-left:6px;">GOLD</span>';
             document.getElementById('user-badges').innerHTML = badges;
             
-            // Баланс
             let inc = 0, exp = 0;
             state.operations.forEach(o => {
                 if (o.type === 'income') inc += parseFloat(o.amount);
@@ -261,21 +285,15 @@
             const hide = state.user.purchases.includes('hide_balance') && !state.user.disabled_features.includes('hide_balance');
             const show = !hide || state.balanceRevealed;
             
-            document.getElementById('total-income').innerText = show ? inc.toLocaleString() + ' ₽' : '•••• ₽';
-            document.getElementById('total-expense').innerText = show ? exp.toLocaleString() + ' ₽' : '•••• ₽';
+            document.getElementById('total-income').innerText = show ? inc.toLocaleString('ru-RU') + ' ₽' : '•••• ₽';
+            document.getElementById('total-expense').innerText = show ? exp.toLocaleString('ru-RU') + ' ₽' : '•••• ₽';
             
-            // Монеты
             document.getElementById('coins-home').innerText = state.user.coins + ' 🪙';
             document.getElementById('coins-shop').innerText = state.user.coins;
-            
-            // Реф-код
             document.getElementById('my-ref-code').innerText = state.user.referral_code;
-            document.getElementById('disable-test-btn').style.display = state.user.test_mode ? 'block' : 'none';
             
-            // Тема
             document.body.classList.toggle('dark-theme', state.user.purchases.includes('dark_theme') && !state.user.disabled_features.includes('dark_theme'));
 
-            // Отрисовка операций
             const opsHtml = state.operations.slice(0, 5).map(o => `
                 <div class="item-row">
                     <div>
@@ -289,7 +307,6 @@
             `).join('');
             document.getElementById('home-ops').innerHTML = opsHtml || '<p style="color:var(--hint-color)">Нет операций</p>';
 
-            // Достижения
             document.getElementById('achieve-count').innerText = `${state.user.unlocked_achievements.length} / ${ACHIEVEMENTS.length}`;
             document.getElementById('achieve-list').innerHTML = ACHIEVEMENTS.map(a => {
                 const unlocked = state.user.unlocked_achievements.includes(a.id);
@@ -307,7 +324,6 @@
                 `;
             }).join('');
 
-            // Магазин
             document.getElementById('shop-list').innerHTML = SHOP_ITEMS.map(item => {
                 const owned = state.user.purchases.includes(item.id);
                 const disabled = state.user.disabled_features.includes(item.id);
@@ -319,21 +335,16 @@
                 } else {
                     btn = `<button class="shop-btn" onclick="buyItem('${item.id}')">${item.price} 🪙</button>`;
                 }
-                return `
-                    <div class="item-row">
-                        <div><div style="font-weight:bold">${item.icon} ${item.title}</div></div>
-                        ${btn}
-                    </div>
-                `;
+                return `<div class="item-row"><div><div style="font-weight:bold">${item.icon} ${item.title}</div></div>${btn}</div>`;
             }).join('');
         }
 
-        // Действия
-        function switchTab(tab) {
+        function switchTab(tab, el) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(`screen-${tab}`).classList.add('active');
             document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
-            event.target.classList.add('active');
+            if(el) el.classList.add('active');
+            else document.querySelector(`.tab-item[onclick*="${tab}"]`).classList.add('active');
         }
 
         function openOpModal(type) {
@@ -343,6 +354,9 @@
             document.getElementById('op-category').innerHTML = state.categories[type].map(c => `<option value="${c.name}">${c.name}</option>`).join('');
             document.getElementById('modal-op').classList.add('active');
         }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
         async function saveOperation() {
             const amount = parseFloat(document.getElementById('op-amount').value);
@@ -354,18 +368,18 @@
                     method: "POST",
                     body: JSON.stringify({ type: state.currentOpType, amount, category, date: new Date().toISOString() })
                 });
-                if (res.new_achievements && res.new_achievements.length > 0) {
-                    alert("🏆 Получено достижение! Награда начислена.");
-                }
+                if (res.new_achievements && res.new_achievements.length > 0) alert("🏆 Получено достижение!");
                 closeModal('modal-op');
-                loadData(); // Перезагружаем данные с сервера
+                loadData();
             } catch (e) { alert(e.message); }
         }
 
         async function deleteOp(id) {
             if (!confirm('Удалить операцию?')) return;
-            await apiFetch(`/api/operations/${id}`, { method: "DELETE" });
-            loadData();
+            try {
+                await apiFetch(`/api/operations/${id}`, { method: "DELETE" });
+                loadData();
+            } catch (e) { alert(e.message); }
         }
 
         function toggleBalanceVisibility() {
@@ -382,11 +396,12 @@
         }
 
         async function toggleFeature(id, enable) {
-            await apiFetch("/api/shop/toggle", { method: "POST", body: JSON.stringify({ item_id: id, enable }) });
-            loadData();
+            try {
+                await apiFetch("/api/shop/toggle", { method: "POST", body: JSON.stringify({ item_id: id, enable }) });
+                loadData();
+            } catch (e) { alert(e.message); }
         }
 
-        function openPromoModal() { document.getElementById('modal-promo').classList.add('active'); }
         async function applyPromo() {
             const code = document.getElementById('promo-input').value;
             try {
@@ -397,7 +412,6 @@
             } catch (e) { alert(e.message); }
         }
 
-        function openRefModal() { document.getElementById('modal-ref').classList.add('active'); }
         async function applyReferral() {
             const code = document.getElementById('ref-input').value;
             try {
@@ -408,17 +422,7 @@
             } catch (e) { alert(e.message); }
         }
 
-        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-        
-        // Функция для отключения тест-режима
-        async function testDisable() {
-            // На сервере нет спец. эндпоинта для выключения теста, 
-            // поэтому мы просто отправим запрос на выключение (или можно добавить в API)
-            // Для простоты перезагрузим страницу с чистой БД, либо просто попросим ввести промокод заново
-            alert("Чтобы выключить тест-режим, обратитесь к администратору или используйте базу данных.");
-        }
-
-        // Старт
+        // Запуск
         loadData();
     </script>
 </body>
