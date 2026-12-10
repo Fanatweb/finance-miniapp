@@ -567,3 +567,162 @@
                 },
                 options: {
                     responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) label += ': ';
+                                    if (context.parsed !== null) label += context.parsed.toLocaleString('ru-RU') + ' ₽';
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function openStatsDetails(category) {
+            currentStatsCategory = category;
+            document.getElementById('stats-level-2').style.display = 'none';
+            document.getElementById('stats-level-3').style.display = 'block';
+            document.getElementById('stats-title-details').innerText = `История: ${category}`;
+            renderCategoryDetails(currentStatsType, category);
+        }
+
+        function renderCategoryDetails(type, category) {
+            const ops = getOperations().filter(op => op.type === type && op.category === category).sort((a, b) => new Date(b.date) - new Date(a.date));
+            const container = document.getElementById('stats-details-container');
+            container.innerHTML = '';
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
+
+            ops.forEach(op => {
+                const div = document.createElement('div');
+                div.className = 'expense-item';
+                // Добавляем onclick для редактирования
+                div.onclick = (e) => {
+                    if (e.target.tagName !== 'BUTTON') openEditModal(op.id);
+                };
+                
+                div.innerHTML = `
+                    <div class="expense-info">
+                        <span class="expense-category">${formatDateTime(op.date)}</span>
+                        <span class="expense-amount ${type}">${op.amount.toLocaleString('ru-RU')} ₽</span>
+                    </div>
+                    <button class="delete-btn" onclick="event.stopPropagation(); deleteOperation(${op.id})">×</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function goBackToStats1() { 
+            document.getElementById('stats-level-2').style.display = 'none'; 
+            document.getElementById('stats-level-3').style.display = 'none'; 
+            document.getElementById('stats-level-1').style.display = 'block'; 
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+        }
+        
+        function goBackToStats2() { 
+            document.getElementById('stats-level-3').style.display = 'none'; 
+            document.getElementById('stats-level-2').style.display = 'block'; 
+            renderCategoryList(currentStatsType); 
+        }
+
+        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
+        function updateUI() {
+            const ops = getOperations();
+            const limits = getLimits();
+            
+            let totalIncome = 0;
+            let totalExpense = 0;
+            const expensesByCategory = {};
+            
+            const sortedOps = [...ops].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            sortedOps.forEach(op => {
+                if (op.type === 'income') {
+                    totalIncome += op.amount;
+                } else {
+                    totalExpense += op.amount;
+                    expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                }
+            });
+
+            document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
+
+            const limitsSection = document.getElementById('limits-section');
+            const limitsContainer = document.getElementById('limits-container');
+            
+            if (Object.keys(limits).length > 0) {
+                limitsSection.style.display = 'block';
+                limitsContainer.innerHTML = '';
+                
+                Object.keys(limits).forEach(cat => {
+                    const limit = limits[cat];
+                    const spent = expensesByCategory[cat] || 0;
+                    let percent = (spent / limit) * 100;
+                    if (percent > 100) percent = 100;
+
+                    let fillClass = '';
+                    if (percent >= 90) fillClass = 'danger';
+                    else if (percent >= 70) fillClass = 'warning';
+
+                    const div = document.createElement('div');
+                    div.className = 'limit-item';
+                    div.innerHTML = `
+                        <div class="limit-header">
+                            <span>${cat}</span>
+                            <span>${spent.toLocaleString('ru-RU')} / ${limit.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="limit-progress-bg">
+                            <div class="limit-progress-fill ${fillClass}" style="width: ${percent}%"></div>
+                        </div>
+                    `;
+                    limitsContainer.appendChild(div);
+                });
+            } else {
+                limitsSection.style.display = 'none';
+            }
+
+            const container = document.getElementById('home-list-container');
+            container.innerHTML = '';
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
+
+            const latestOps = sortedOps.reverse().slice(0, 5);
+            
+            latestOps.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'expense-item';
+                div.style.animationDelay = (index * 0.05) + 's'; 
+                
+                // Делаем элемент кликабельным для редактирования
+                div.onclick = (e) => {
+                    if (e.target.tagName !== 'BUTTON') openEditModal(item.id);
+                };
+
+                const sign = item.type === 'income' ? '+' : '-';
+                const amountClass = item.type === 'income' ? 'income' : 'expense';
+                div.innerHTML = `
+                    <div class="expense-info">
+                        <span class="expense-category">${item.category}</span>
+                        <span class="expense-amount ${amountClass}">${sign}${item.amount.toLocaleString('ru-RU')} ₽</span>
+                        <span class="expense-time">${formatDateTime(item.date)}</span>
+                    </div>
+                    <button class="delete-btn" onclick="event.stopPropagation(); deleteOperation(${item.id})">×</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
