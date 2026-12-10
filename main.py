@@ -4,7 +4,7 @@ import string
 import json
 import hmac
 import hashlib
-from urllib.parse import unquote
+from urllib.parse import parse_qsl
 from datetime import datetime
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -85,36 +85,34 @@ def get_db():
     finally: 
         conn.close()
 
-# --- АБСОЛЮТНО ТОЧНАЯ ВАЛИДАЦИЯ (БЕЗ parse_qsl) ---
+# --- 100% ОФИЦИАЛЬНЫЙ АЛГОРИТМ TELEGRAM ---
 def validate_telegram_data(init_data: str, bot_token: str):
     try:
-        parsed_data = {}
-        # Вручную разбиваем строку, чтобы не портить символы '+' и пробелы
-        for chunk in init_data.split('&'):
-            if '=' in chunk:
-                key, val = chunk.split('=', 1)
-                # Декодируем URL, сохраняя все спецсимволы
-                parsed_data[key] = unquote(val)
-                
+        parsed_data = dict(parse_qsl(init_data, keep_blank_values=True))
         if "hash" not in parsed_data:
             return None
             
         received_hash = parsed_data.pop("hash")
-        # Игнорируем поле signature, если оно есть
-        parsed_data.pop("signature", None)
+        parsed_data.pop("signature", None) # Исключаем Ed25519 подпись
 
-        # Формируем строку строго по документации
-        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
+        data_check_string = '\n'.join(f'{k}={v}' for k, v in sorted(parsed_data.items()))
         
-        # Вычисляем хеш
-        secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
-        calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        secret_key = hmac.new(
+            key=b"WebAppData", 
+            msg=bot_token.encode(), 
+            digestmod=hashlib.sha256
+        ).digest()
+        
+        calculated_hash = hmac.new(
+            key=secret_key, 
+            msg=data_check_string.encode(), 
+            digestmod=hashlib.sha256
+        ).hexdigest()
 
         if calculated_hash == received_hash:
             return parsed_data
         else:
-            print("❌ ХЕШ НЕ СОВПАЛ!")
-            print(f"Строка проверки: {repr(data_check_string)}")
+            print(f"❌ ОШИБКА ХЕША. Токен: {bot_token[:5]}...{bot_token[-5:]} (длина {len(bot_token)})")
             return None
     except Exception as e:
         print(f"❌ ОШИБКА ВАЛИДАЦИИ: {e}")
