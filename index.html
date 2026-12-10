@@ -85,9 +85,11 @@
         .delete-btn:active { color: var(--danger-color); }
         .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
 
+        /* --- Лимиты (с индикатором месяца) --- */
         .limits-container { margin-bottom: 24px; }
         .limit-item { background-color: var(--secondary-bg); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
         .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
+        .limit-sub-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--hint-color); margin-bottom: 6px; }
         .limit-progress-bg { height: 6px; background-color: rgba(0,0,0,0.1); border-radius: 3px; overflow: hidden; }
         .limit-progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; background-color: var(--income-color); }
         .limit-progress-fill.warning { background-color: var(--warning-color); }
@@ -118,12 +120,7 @@
         .mode-btn { flex: 1; padding: 8px; border-radius: 6px; border: none; background: transparent; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--hint-color); transition: all 0.2s; }
         .mode-btn.active { background-color: var(--bg-color); color: var(--text-color); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
-        /* --- Стили для управления категориями --- */
-        .category-list-item {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg);
-            border-radius: 12px;
-        }
+        .category-list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; }
         .category-info { display: flex; align-items: center; gap: 12px; font-weight: 600; }
         .category-color-preview { width: 24px; height: 24px; border-radius: 50%; }
         .color-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -180,7 +177,7 @@
         </div>
 
         <div id="limits-section" style="display: none;">
-            <div class="section-title">Мои лимиты</div>
+            <div class="section-title">Мои лимиты (на месяц)</div>
             <div class="limits-container" id="limits-container"></div>
         </div>
 
@@ -281,7 +278,7 @@
         <div class="modal-content">
             <div class="modal-header"><h2>Установить лимит</h2><button class="close-btn" onclick="closeLimitModal()">×</button></div>
             <div class="input-group"><label>Категория расхода</label><select id="limit-category"></select></div>
-            <div class="input-group"><label>Сумма лимита (₽)</label><input type="number" id="limit-amount" placeholder="10000" inputmode="decimal"></div>
+            <div class="input-group"><label>Сумма лимита (₽) на месяц</label><input type="number" id="limit-amount" placeholder="10000" inputmode="decimal"></div>
             <button class="btn btn-primary" onclick="saveLimit()" style="width: 100%;">Сохранить</button>
         </div>
     </div>
@@ -296,18 +293,13 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: УПРАВЛЕНИЕ КАТЕГОРИЯМИ -->
     <div class="modal-overlay" id="categories-modal" onclick="closeCategoriesModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2>Мои категории</h2><button class="close-btn" onclick="closeCategoriesModal()">×</button></div>
-            
-            <!-- Кнопки добавления -->
             <div style="display: flex; gap: 12px; margin-bottom: 20px;">
                 <button class="btn btn-income" onclick="openAddCategoryModal('income')">+ Доход</button>
                 <button class="btn btn-expense" onclick="openAddCategoryModal('expense')">+ Расход</button>
             </div>
-
-            <!-- Списки -->
             <div id="income-categories-list" style="margin-bottom: 20px;">
                 <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--income-color);">Доходы</h3>
                 <div id="income-cats-container"></div>
@@ -319,7 +311,6 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ КАТЕГОРИИ -->
     <div class="modal-overlay" id="add-category-modal" onclick="closeAddCategoryModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2 id="add-cat-title">Новая категория</h2><button class="close-btn" onclick="closeAddCategoryModal()">×</button></div>
@@ -335,7 +326,6 @@
         </div>
     </div>
 
-    <!-- ОКНО ПОДТВЕРЖДЕНИЯ -->
     <div class="modal-overlay" id="confirm-modal" onclick="closeConfirmOnOverlay(event)" style="align-items: center; justify-content: center;">
         <div class="modal-content" style="border-radius: 20px; margin: 20px; padding: 24px; text-align: center; animation: zoomIn 0.2s ease-out; width: calc(100% - 40px); max-width: 350px;">
             <h2 style="margin-bottom: 12px; font-size: 20px;">Вы уверены?</h2>
@@ -361,14 +351,12 @@
         const CONTROL_MODE_KEY = 'finance_control_mode';
         const CATEGORIES_KEY = 'finance_categories_v1';
         
-        // Базовые цвета для палитры
         const PALETTE = [
             '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', 
             '#FF9F40', '#C9CBCF', '#E7E9ED', '#76CF7D', '#F7464A',
             '#34c759', '#ff3b30', '#5856d6', '#ff9500', '#af52de'
         ];
 
-        // Стандартные категории, если пользователь еще не создавал своих
         const DEFAULT_CATEGORIES = {
             income: [
                 { name: 'Зарплата', color: '#34c759' },
@@ -393,7 +381,6 @@
         let controlMode = localStorage.getItem(CONTROL_MODE_KEY) || 'buttons';
         let categories = JSON.parse(localStorage.getItem(CATEGORIES_KEY)) || DEFAULT_CATEGORIES;
         
-        // Для добавления категории
         let newCatType = 'expense';
         let selectedColor = PALETTE[0];
 
@@ -409,11 +396,24 @@
             return date.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         }
 
-        // Получить цвет категории
         function getCategoryColor(type, name) {
             const list = categories[type] || [];
             const found = list.find(c => c.name === name);
             return found ? found.color : '#C9CBCF';
+        }
+
+        // Проверка: относится ли дата к текущему месяцу
+        function isCurrentMonth(dateString) {
+            const d = new Date(dateString);
+            const now = new Date();
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }
+
+        // Получить количество дней до конца месяца
+        function getDaysLeftInMonth() {
+            const now = new Date();
+            const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            return lastDay.getDate() - now.getDate();
         }
 
         // --- УПРАВЛЕНИЕ РЕЖИМОМ ---
@@ -443,7 +443,6 @@
             if (tabId === 'stats') goBackToStats1();
         }
 
-        // Свайпы между вкладками
         let touchStartX = 0, touchEndX = 0, touchStartY = 0, isSwipingScreen = false;
         document.body.addEventListener('touchstart', e => {
             if (document.querySelector('.modal-overlay.active') || e.target.closest('.expense-item')) return;
@@ -519,7 +518,6 @@
             document.getElementById('add-cat-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
             document.getElementById('new-cat-name').value = '';
             
-            // Рендер палитры
             const picker = document.getElementById('color-picker');
             picker.innerHTML = '';
             PALETTE.forEach(color => {
@@ -543,8 +541,6 @@
         function saveNewCategory() {
             const name = document.getElementById('new-cat-name').value.trim();
             if (!name) return alert('Введите название');
-            
-            // Проверка на дубликат
             if (categories[newCatType].some(c => c.name.toLowerCase() === name.toLowerCase())) {
                 return alert('Такая категория уже существует');
             }
@@ -556,7 +552,7 @@
             updateUI();
         }
 
-        // --- ОБЫЧНЫЕ ОПЕРАЦИИ (с использованием динамических категорий) ---
+        // --- ОПЕРАЦИИ ---
         function openModal(type) {
             currentOperationType = type;
             document.getElementById('modal-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
@@ -584,7 +580,6 @@
             updateUI();
         }
 
-        // --- РЕДАКТИРОВАНИЕ ---
         function openEditModal(id) {
             const ops = getOperations();
             const op = ops.find(item => item.id === id);
@@ -627,7 +622,6 @@
             deleteOperation(idToDelete);
         }
 
-        // --- ОПЕРАЦИИ НА ДРУГУЮ ДАТУ ---
         function openBackdateModal() {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -685,7 +679,7 @@
             updateUI();
         }
 
-        // --- ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ ---
+        // --- ПОДТВЕРЖДЕНИЕ ---
         let confirmAction = null;
         function showConfirm(text, action) {
             document.getElementById('confirm-text').innerText = text;
@@ -709,12 +703,12 @@
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(LIMITS_KEY);
                 localStorage.removeItem(CATEGORIES_KEY);
-                categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); // Сброс к дефолтным
+                categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
                 updateUI();
             });
         }
 
-        // --- СТАТИСТИКА И ГРАФИК ---
+        // --- СТАТИСТИКА ---
         function openStatsCategory(type) {
             currentStatsType = type;
             document.getElementById('stats-level-1').style.display = 'none';
@@ -746,9 +740,7 @@
                 const div = document.createElement('div');
                 div.className = 'stat-category-item';
                 div.onclick = () => openStatsDetails(cat);
-                
                 const color = getCategoryColor(type, cat);
-                
                 div.innerHTML = `
                     <span class="stat-category-name">
                         <span class="category-dot" style="background-color: ${color}"></span>
@@ -767,10 +759,7 @@
         function renderChart(labels, dataObj, type) {
             const ctx = document.getElementById('myChart').getContext('2d');
             if (chartInstance) chartInstance.destroy();
-
-            // Берем цвета из настроек пользователя
             const bgColors = labels.map(l => getCategoryColor(type, l));
-            
             chartInstance = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
@@ -835,7 +824,7 @@
             renderCategoryList(currentStatsType); 
         }
 
-        // --- СОЗДАНИЕ ЭЛЕМЕНТА СПИСКА ---
+        // --- СОЗДАНИЕ ЭЛЕМЕНТА ---
         function createSwipeableItem(item, type, isHome) {
             const sign = item.type === 'income' ? '+' : '-';
             const amountClass = item.type === 'income' ? 'income' : 'expense';
@@ -882,7 +871,6 @@
             wrapper.appendChild(deleteBg);
             wrapper.appendChild(card);
 
-            // Логика свайпа
             let startX = 0, currentX = 0, isDragging = false;
             card.addEventListener('touchstart', e => {
                 if (controlMode !== 'swipes') return;
@@ -921,7 +909,7 @@
             return wrapper;
         }
 
-        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
+        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА (С ЛИМИТАМИ ЗА МЕСЯЦ) ---
         function updateUI() {
             const ops = getOperations();
             const limits = getLimits();
@@ -931,23 +919,29 @@
             const sortedOps = [...ops].sort((a, b) => new Date(a.date) - new Date(b.date));
 
             sortedOps.forEach(op => {
+                // Общие суммы считаем за все время
                 if (op.type === 'income') totalIncome += op.amount;
                 else {
                     totalExpense += op.amount;
-                    expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                    // Для лимитов считаем только траты текущего месяца!
+                    if (isCurrentMonth(op.date)) {
+                        expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                    }
                 }
             });
 
             document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
 
-            // Лимиты
+            // Лимиты (с индикатором месяца)
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
             
             if (Object.keys(limits).length > 0) {
                 limitsSection.style.display = 'block';
                 limitsContainer.innerHTML = '';
+                const daysLeft = getDaysLeftInMonth();
+                
                 Object.keys(limits).forEach(cat => {
                     const limit = limits[cat];
                     const spent = expensesByCategory[cat] || 0;
@@ -960,6 +954,10 @@
                         <div class="limit-header">
                             <span>${cat}</span>
                             <span>${spent.toLocaleString('ru-RU')} / ${limit.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="limit-sub-header">
+                            <span>Потрачено в этом месяце</span>
+                            <span>Осталось дней: ${daysLeft}</span>
                         </div>
                         <div class="limit-progress-bg">
                             <div class="limit-progress-fill ${fillClass}" style="width: ${percent}%"></div>
