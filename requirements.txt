@@ -1,5 +1,9 @@
 fastapi
+uvicorn[standard]fastapi
 uvicorn[standard]
+psycopg2-binary
+python-dotenv
+telegram-init-data[fastapi]
 psycopg2-binary
 python-dotenv
 telegram-init-data[fastapi]
