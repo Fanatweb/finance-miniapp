@@ -128,8 +128,12 @@ def get_current_user(authorization: str = Header(None), db=Depends(get_db)):
         validate(init_data, BOT_TOKEN)
         parsed = parse(init_data)
         user_data = parsed.get("user")
-        if not user_data: raise Exception()
-    except Exception:
+        if not user_data:
+            print("ОШИБКА: В данных нет объекта 'user'")
+            raise Exception("No user data")
+    except Exception as e:
+        # ЭТА СТРОКА ВЫВЕДЕТ ПРИЧИНУ В ЛОГИ RAILWAY
+        print(f"ОШИБКА ВАЛИДАЦИИ INIT DATA: {str(e)}") 
         raise HTTPException(status_code=401, detail="Invalid init data")
     
     telegram_id = user_data["id"]
