@@ -12,6 +12,7 @@
             --button-color: var(--tg-theme-button-color, #2481cc);
             --button-text-color: var(--tg-theme-button-text-color, #ffffff);
             --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
+            --danger-color: #ff3b30;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -35,7 +36,7 @@
             font-size: 16px;
             box-sizing: border-box;
         }
-        button {
+        button.main-btn {
             width: 100%;
             padding: 14px;
             border-radius: 10px;
@@ -46,32 +47,80 @@
             font-weight: bold;
             cursor: pointer;
         }
-        button:active { opacity: 0.8; }
+        button.main-btn:active { opacity: 0.8; }
         
-        /* Стили для списка трат */
-        .expense-list {
+        /* Блок с итоговой суммой */
+        .total-box {
             margin-top: 24px;
-            border-top: 1px solid var(--secondary-bg);
-            padding-top: 16px;
+            background-color: var(--secondary-bg);
+            padding: 16px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .total-box span:last-child {
+            color: var(--danger-color);
+        }
+
+        /* Стили для списка */
+        .expense-list {
+            margin-top: 16px;
         }
         .expense-item {
             display: flex;
             justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--secondary-bg);
-            font-size: 16px;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background-color: var(--secondary-bg);
+            border-radius: 10px;
+            
+            /* Анимация появления */
+            animation: slideIn 0.3s ease-out forwards;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .expense-info {
+            display: flex;
+            flex-direction: column;
         }
         .expense-category {
+            font-size: 12px;
             color: var(--hint-color);
             text-transform: capitalize;
         }
         .expense-amount {
+            font-size: 16px;
             font-weight: bold;
         }
+        
+        /* Кнопка удаления */
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            line-height: 1;
+        }
+        .delete-btn:active {
+            opacity: 0.5;
+        }
+
         .empty-text {
             color: var(--hint-color);
             text-align: center;
             font-size: 14px;
+            padding: 20px 0;
         }
     </style>
 </head>
@@ -93,14 +142,18 @@
         </select>
     </div>
 
-    <button onclick="saveExpense()">Записать трату</button>
-    <div id="message" style="margin-top: 10px; text-align: center; font-size: 14px; color: green;"></div>
+    <button class="main-btn" onclick="saveExpense()">Записать трату</button>
+    <div id="message" style="margin-top: 10px; text-align: center; font-size: 14px;"></div>
+
+    <!-- Блок статистики -->
+    <div class="total-box">
+        <span>Всего потрачено:</span>
+        <span id="total-sum">0 ₽</span>
+    </div>
 
     <div class="expense-list">
-        <h3>Последние траты</h3>
-        <div id="list-container">
-            <!-- Сюда будут добавляться траты -->
-        </div>
+        <h3>История</h3>
+        <div id="list-container"></div>
     </div>
 
     <script>
@@ -108,46 +161,56 @@
         tg.ready();
         tg.expand();
 
-        // Ключ для хранения в памяти браузера
         const STORAGE_KEY = 'finance_expenses';
 
-        // 1. Функция для получения трат из памяти
         function getExpenses() {
             const data = localStorage.getItem(STORAGE_KEY);
             return data ? JSON.parse(data) : [];
         }
 
-        // 2. Функция для сохранения трат в память
         function saveExpenses(expenses) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
         }
 
-        // 3. Функция для отрисовки списка на экране
-        function renderExpenses() {
+        // Функция обновления всего интерфейса
+        function updateUI() {
             const expenses = getExpenses();
             const container = document.getElementById('list-container');
-            container.innerHTML = ''; // Очистить текущий список
+            const totalSumElement = document.getElementById('total-sum');
+            
+            // 1. Считаем общую сумму
+            const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+            // Форматируем красиво (например, 1 500)
+            totalSumElement.innerText = total.toLocaleString('ru-RU') + ' ₽';
+
+            // 2. Отрисовываем список
+            container.innerHTML = '';
 
             if (expenses.length === 0) {
-                container.innerHTML = '<div class="empty-text">Трат пока нет. Добавьте первую!</div>';
+                container.innerHTML = '<div class="empty-text">Трат пока нет</div>';
                 return;
             }
 
-            // Показываем последние 10 трат (в обратном порядке: новые сверху)
-            const reversed = [...expenses].reverse().slice(0, 10);
-            
-            reversed.forEach(item => {
+            // Показываем новые сверху
+            const reversed = [...expenses].reverse();
+
+            reversed.forEach((item, index) => {
                 const div = document.createElement('div');
                 div.className = 'expense-item';
+                // Задержка анимации для эффекта "каскада" (каждый элемент появляется чуть позже)
+                div.style.animationDelay = (index * 0.05) + 's'; 
+                
                 div.innerHTML = `
-                    <span class="expense-category">${item.category}</span>
-                    <span class="expense-amount">${item.amount} ₽</span>
+                    <div class="expense-info">
+                        <span class="expense-category">${item.category}</span>
+                        <span class="expense-amount">${item.amount.toLocaleString('ru-RU')} ₽</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteExpense(${item.id})">×</button>
                 `;
                 container.appendChild(div);
             });
         }
 
-        // 4. Основная функция добавления траты
         function saveExpense() {
             const amountInput = document.getElementById('amount');
             const categorySelect = document.getElementById('category');
@@ -156,35 +219,41 @@
             const amount = parseFloat(amountInput.value);
             const category = categorySelect.value;
 
-            // Проверка на корректность ввода
             if (!amount || amount <= 0) {
-                messageDiv.style.color = 'red';
+                messageDiv.style.color = 'var(--danger-color)';
                 messageDiv.innerText = "Введите корректную сумму";
                 return;
             }
 
-            // Создаем объект траты
             const newExpense = {
+                id: Date.now(), // Уникальный ID на основе времени
                 amount: amount,
                 category: category,
                 date: new Date().toISOString()
             };
 
-            // Получаем старые, добавляем новую, сохраняем
             const expenses = getExpenses();
             expenses.push(newExpense);
             saveExpenses(expenses);
 
-            // Обновляем интерфейс
-            messageDiv.style.color = 'green';
-            messageDiv.innerText = `✅ Записано: ${amount} ₽ (${category})`;
-            amountInput.value = ''; // Очистить поле
+            messageDiv.style.color = '#34c759'; // Зеленый
+            messageDiv.innerText = `✅ Записано`;
+            amountInput.value = '';
             
-            renderExpenses(); // Перерисовать список
+            updateUI(); // Перерисовываем всё
         }
 
-        // При загрузке страницы сразу показываем сохраненные траты
-        renderExpenses();
+        // Функция удаления
+        function deleteExpense(id) {
+            let expenses = getExpenses();
+            // Оставляем только те, у которых id не совпадает с удаляемым
+            expenses = expenses.filter(item => item.id !== id);
+            saveExpenses(expenses);
+            updateUI();
+        }
+
+        // Запуск при открытии
+        updateUI();
     </script>
 </body>
 </html>
