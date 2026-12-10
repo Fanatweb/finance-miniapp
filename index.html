@@ -15,6 +15,7 @@
             
             --income-color: #34c759;
             --expense-color: #ff3b30;
+            --warning-color: #ffcc00;
             --danger-color: #ff3b30;
         }
 
@@ -28,25 +29,14 @@
             padding-top: env(safe-area-inset-top);
         }
 
-        /* --- Экраны (вкладки) --- */
-        .screen {
-            display: none;
-            padding: 16px;
-            animation: fadeIn 0.3s ease-out;
-        }
+        .screen { display: none; padding: 16px; animation: fadeIn 0.3s ease-out; }
         .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* --- Заголовки --- */
         .header { margin-bottom: 24px; }
         .header h1 { font-size: 26px; font-weight: bold; margin-bottom: 4px; }
         .header p { color: var(--hint-color); font-size: 14px; }
 
-        /* --- Дашборд --- */
         .dashboard { display: flex; gap: 12px; margin-bottom: 24px; }
         .card { flex: 1; padding: 16px; border-radius: 16px; background-color: var(--secondary-bg); display: flex; flex-direction: column; gap: 8px; }
         .card-title { font-size: 12px; color: var(--hint-color); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -54,17 +44,14 @@
         .card.income .card-amount { color: var(--income-color); }
         .card.expense .card-amount { color: var(--expense-color); }
 
-        /* --- Кнопки и списки на главной --- */
         .action-buttons { display: flex; gap: 12px; margin-bottom: 32px; }
-        .btn {
-            flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; text-align: center;
-        }
+        .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; text-align: center; }
         .btn:active { opacity: 0.7; }
         .btn-income { background-color: var(--income-color); color: white; }
         .btn-expense { background-color: var(--expense-color); color: white; }
         .btn-primary { background-color: var(--button-color); color: white; }
 
-        .section-title { font-size: 18px; margin-bottom: 12px; font-weight: bold; }
+        .section-title { font-size: 18px; margin-bottom: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
         .expense-item {
             display: flex; justify-content: space-between; align-items: center;
             padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg);
@@ -76,75 +63,59 @@
         .expense-amount.income { color: var(--income-color); }
         .expense-amount.expense { color: var(--expense-color); }
         .expense-time { font-size: 11px; color: var(--hint-color); margin-top: 2px;}
-        
         .delete-btn { background: none; border: none; color: var(--hint-color); font-size: 24px; cursor: pointer; }
         .delete-btn:active { color: var(--danger-color); }
-        
         .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
 
-        /* --- Навигация внутри статистики --- */
-        .back-btn {
-            background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600;
-            display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0;
+        /* --- Стили для лимитов --- */
+        .limits-container { margin-bottom: 24px; }
+        .limit-item {
+            background-color: var(--secondary-bg);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
         }
-        .stat-category-item {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 16px; margin-bottom: 8px; background-color: var(--secondary-bg);
-            border-radius: 12px; cursor: pointer;
-        }
+        .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
+        .limit-progress-bg { height: 6px; background-color: rgba(0,0,0,0.1); border-radius: 3px; overflow: hidden; }
+        .limit-progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; background-color: var(--income-color); }
+        .limit-progress-fill.warning { background-color: var(--warning-color); }
+        .limit-progress-fill.danger { background-color: var(--danger-color); }
+        
+        /* --- Статистика --- */
+        .back-btn { background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0; }
+        .stat-category-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; cursor: pointer; }
         .stat-category-item:active { opacity: 0.7; }
         .stat-category-name { font-weight: 600; font-size: 16px; }
         .stat-category-amount { font-weight: bold; font-size: 16px; }
-        
-        .stat-row {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 16px; border-radius: 16px; margin-bottom: 16px; color: white;
-            cursor: pointer;
-        }
+        .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: 16px; margin-bottom: 16px; color: white; cursor: pointer; }
         .stat-row.income { background-color: var(--income-color); }
         .stat-row.expense { background-color: var(--expense-color); }
         .stat-row h2 { font-size: 20px; margin-bottom: 4px; }
         .stat-row p { font-size: 14px; opacity: 0.9; }
-        
         .stat-title { font-size: 20px; margin-bottom: 16px; font-weight: bold; }
 
-        /* --- Нижнее меню --- */
-        .tab-bar {
-            position: fixed; bottom: 0; left: 0; width: 100%; display: flex;
-            background-color: var(--bg-color); border-top: 1px solid var(--secondary-bg);
-            padding-bottom: env(safe-area-inset-bottom); z-index: 100;
-        }
-        .tab-item {
-            flex: 1; text-align: center; padding: 12px 0; font-size: 12px;
-            color: var(--hint-color); cursor: pointer; font-weight: 500;
-        }
+        /* --- Настройки --- */
+        .settings-section { background-color: var(--secondary-bg); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+        .settings-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1); font-size: 16px; }
+        .settings-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .settings-item:first-child { padding-top: 0; }
+        .settings-btn { background: none; border: none; color: var(--button-color); font-weight: 600; cursor: pointer; font-size: 15px; }
+
+        /* --- Меню и модалки --- */
+        .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background-color: var(--bg-color); border-top: 1px solid var(--secondary-bg); padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
+        .tab-item { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--hint-color); cursor: pointer; font-weight: 500; }
         .tab-item.active { color: var(--button-color); }
 
-        /* --- Модальное окно --- */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 1000;
-        }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 1000; }
         .modal-overlay.active { display: flex; }
-        .modal-content {
-            background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0;
-            padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
-            animation: slideUp 0.3s ease-out;
-        }
-        @keyframes slideUp {
-            from { transform: translateY(100%); }
-            to { transform: translateY(0); }
-        }
+        .modal-content { background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .modal-header h2 { font-size: 20px; }
         .close-btn { background: none; border: none; font-size: 24px; color: var(--hint-color); cursor: pointer; }
-
         .input-group { margin-bottom: 16px; }
         label { display: block; font-size: 14px; color: var(--hint-color); margin-bottom: 6px; }
-        input, select {
-            width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--secondary-bg);
-            background-color: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none;
-        }
+        input, select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--secondary-bg); background-color: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none; }
         input:focus, select:focus { border-color: var(--button-color); }
     </style>
 </head>
@@ -173,42 +144,28 @@
             <button class="btn btn-expense" onclick="openModal('expense')">- Расход</button>
         </div>
 
-        <div class="section-title">Последние операций</div>
+        <!-- Блок лимитов -->
+        <div id="limits-section" style="display: none;">
+            <div class="section-title">Мои лимиты</div>
+            <div class="limits-container" id="limits-container"></div>
+        </div>
+
+        <div class="section-title">Последние операции</div>
         <div id="home-list-container"></div>
     </div>
 
-    <!-- ЭКРАН 2: СТАТИСТИКА -->
+    <!-- ЭКРАН 2: СТАТИСТИКА (без изменений) -->
     <div id="screen-stats" class="screen">
-        <!-- 1 уровень: Выбор Доход/Расход -->
         <div id="stats-level-1">
-            <div class="header">
-                <h1>Статистика 📊</h1>
-                <p>Детальный анализ ваших финансов</p>
-            </div>
-            <div class="stat-row income" onclick="openStatsCategory('income')">
-                <div>
-                    <h2>Доходы</h2>
-                    <p>Посмотреть по категориям</p>
-                </div>
-                <span style="font-size: 24px;">→</span>
-            </div>
-            <div class="stat-row expense" onclick="openStatsCategory('expense')">
-                <div>
-                    <h2>Расходы</h2>
-                    <p>Посмотреть по категориям</p>
-                </div>
-                <span style="font-size: 24px;">→</span>
-            </div>
+            <div class="header"><h1>Статистика 📊</h1><p>Детальный анализ</p></div>
+            <div class="stat-row income" onclick="openStatsCategory('income')"><div><h2>Доходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
+            <div class="stat-row expense" onclick="openStatsCategory('expense')"><div><h2>Расходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
         </div>
-
-        <!-- 2 уровень: Список категорий -->
         <div id="stats-level-2" style="display: none;">
             <button class="back-btn" onclick="goBackToStats1()">← Назад</button>
             <div class="stat-title" id="stats-title-categories">Категории</div>
             <div id="stats-categories-container"></div>
         </div>
-
-        <!-- 3 уровень: Детали категории -->
         <div id="stats-level-3" style="display: none;">
             <button class="back-btn" onclick="goBackToStats2()">← Назад</button>
             <div class="stat-title" id="stats-title-details">Детали</div>
@@ -216,12 +173,20 @@
         </div>
     </div>
 
-    <!-- ЭКРАН 3: НАСТРОЙКИ -->
+    <!-- ЭКРАН 3: НАСТРОЙКИ (Добавлены лимиты) -->
     <div id="screen-settings" class="screen">
         <div class="header">
             <h1>Настройки ⚙️</h1>
             <p>Управление приложением</p>
         </div>
+
+        <div class="settings-section">
+            <div class="settings-item">
+                <span>Лимиты расходов</span>
+                <button class="settings-btn" onclick="openLimitModal()">Настроить</button>
+            </div>
+        </div>
+
         <button class="btn btn-expense" style="margin-top: 20px;" onclick="clearAllData()">Очистить все данные</button>
     </div>
 
@@ -232,22 +197,32 @@
         <div class="tab-item" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО -->
+    <!-- МОДАЛЬНОЕ ОКНО: Операция -->
     <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
         <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="modal-title">Новая операция</h2>
-                <button class="close-btn" onclick="closeModal()">×</button>
-            </div>
-            <div class="input-group">
-                <label>Сумма</label>
-                <input type="number" id="amount" placeholder="0" inputmode="decimal">
-            </div>
-            <div class="input-group">
-                <label>Категория</label>
-                <select id="category"></select>
-            </div>
+            <div class="modal-header"><h2 id="modal-title">Новая операция</h2><button class="close-btn" onclick="closeModal()">×</button></div>
+            <div class="input-group"><label>Сумма</label><input type="number" id="amount" placeholder="0" inputmode="decimal"></div>
+            <div class="input-group"><label>Категория</label><select id="category"></select></div>
             <button class="btn" id="save-btn" onclick="saveOperation()" style="width: 100%;">Записать</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Лимит -->
+    <div class="modal-overlay" id="limit-modal" onclick="closeLimitModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Установить лимит</h2><button class="close-btn" onclick="closeLimitModal()">×</button></div>
+            <div class="input-group">
+                <label>Категория расхода</label>
+                <select id="limit-category">
+                    <option value="Еда">Еда</option>
+                    <option value="Транспорт">Транспорт</option>
+                    <option value="Развлечения">Развлечения</option>
+                    <option value="Жилье">Жилье</option>
+                    <option value="Другое">Другое</option>
+                </select>
+            </div>
+            <div class="input-group"><label>Сумма лимита (₽)</label><input type="number" id="limit-amount" placeholder="10000" inputmode="decimal"></div>
+            <button class="btn btn-primary" onclick="saveLimit()" style="width: 100%;">Сохранить</button>
         </div>
     </div>
 
@@ -260,11 +235,11 @@
             document.getElementById('user-name').innerText = tg.initDataUnsafe.user.first_name;
         }
 
-        const STORAGE_KEY = 'finance_operations_v2';
-        let currentOperationType = 'expense';
+        const STORAGE_KEY = 'finance_operations_v3'; // Новая версия базы
+        const LIMITS_KEY = 'finance_limits_v1'; // Ключ для лимитов
         
-        // Переменные для навигации в статистике
-        let currentStatsType = null; // 'income' или 'expense'
+        let currentOperationType = 'expense';
+        let currentStatsType = null;
         let currentStatsCategory = null;
 
         // --- 1. РАБОТА С ДАННЫМИ ---
@@ -272,121 +247,105 @@
             const data = localStorage.getItem(STORAGE_KEY);
             return data ? JSON.parse(data) : [];
         }
+        function saveOperations(ops) { localStorage.setItem(STORAGE_KEY, JSON.stringify(ops)); }
 
-        function saveOperations(ops) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
+        function getLimits() {
+            const data = localStorage.getItem(LIMITS_KEY);
+            return data ? JSON.parse(data) : {};
         }
+        function saveLimits(limits) { localStorage.setItem(LIMITS_KEY, JSON.stringify(limits)); }
 
         function formatDateTime(isoString) {
             const date = new Date(isoString);
             return date.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         }
 
-        // --- 2. НАВИГАЦИЯ ПО ВКЛАДКАМ ---
+        // --- 2. НАВИГАЦИЯ ---
         function switchTab(tabId, element) {
             document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
             document.getElementById(`screen-${tabId}`).classList.add('active');
-            
             document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
             if (element) element.classList.add('active');
-
-            // Если зашли в статистику, сбрасываем её на 1 уровень
-            if (tabId === 'stats') {
-                goBackToStats1();
-            }
+            if (tabId === 'stats') goBackToStats1();
         }
 
-        // --- 3. МОДАЛЬНОЕ ОКНО ---
+        // --- 3. МОДАЛЬНЫЕ ОКНА ---
         function openModal(type) {
             currentOperationType = type;
-            const modal = document.getElementById('modal');
-            const title = document.getElementById('modal-title');
-            const categorySelect = document.getElementById('category');
+            document.getElementById('modal-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
             const saveBtn = document.getElementById('save-btn');
-
-            if (type === 'income') {
-                title.innerText = 'Новый доход';
-                saveBtn.style.backgroundColor = 'var(--income-color)';
-                categorySelect.innerHTML = `
-                    <option value="Зарплата">Зарплата</option>
-                    <option value="Фриланс">Фриланс</option>
-                    <option value="Подарок">Подарок</option>
-                    <option value="Другое">Другое</option>
-                `;
-            } else {
-                title.innerText = 'Новый расход';
-                saveBtn.style.backgroundColor = 'var(--expense-color)';
-                categorySelect.innerHTML = `
-                    <option value="Еда">Еда</option>
-                    <option value="Транспорт">Транспорт</option>
-                    <option value="Развлечения">Развлечения</option>
-                    <option value="Жилье">Жилье</option>
-                    <option value="Другое">Другое</option>
-                `;
-            }
+            saveBtn.style.backgroundColor = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
+            
+            const categorySelect = document.getElementById('category');
+            categorySelect.innerHTML = type === 'income' 
+                ? `<option value="Зарплата">Зарплата</option><option value="Фриланс">Фриланс</option><option value="Подарок">Подарок</option><option value="Другое">Другое</option>`
+                : `<option value="Еда">Еда</option><option value="Транспорт">Транспорт</option><option value="Развлечения">Развлечения</option><option value="Жилье">Жилье</option><option value="Другое">Другое</option>`;
 
             document.getElementById('amount').value = '';
-            modal.classList.add('active');
+            document.getElementById('modal').classList.add('active');
         }
+        function closeModal() { document.getElementById('modal').classList.remove('active'); }
+        function closeModalOnOverlay(event) { if (event.target.id === 'modal') closeModal(); }
 
-        function closeModal() {
-            document.getElementById('modal').classList.remove('active');
+        function openLimitModal() {
+            document.getElementById('limit-amount').value = '';
+            document.getElementById('limit-modal').classList.add('active');
         }
+        function closeLimitModal() { document.getElementById('limit-modal').classList.remove('active'); }
+        function closeLimitModalOnOverlay(event) { if (event.target.id === 'limit-modal') closeLimitModal(); }
 
-        function closeModalOnOverlay(event) {
-            if (event.target.id === 'modal') closeModal();
-        }
-
-        // --- 4. ДОБАВЛЕНИЕ И УДАЛЕНИЕ ---
+        // --- 4. ДЕЙСТВИЯ ---
         function saveOperation() {
             const amount = parseFloat(document.getElementById('amount').value);
             const category = document.getElementById('category').value;
-
             if (!amount || amount <= 0) return;
 
-            const newOp = {
-                id: Date.now(),
-                type: currentOperationType,
-                amount: amount,
-                category: category,
-                date: new Date().toISOString()
-            };
-
             const ops = getOperations();
-            ops.push(newOp);
+            ops.push({ id: Date.now(), type: currentOperationType, amount: amount, category: category, date: new Date().toISOString() });
             saveOperations(ops);
 
             closeModal();
             updateUI();
         }
 
+        function saveLimit() {
+            const category = document.getElementById('limit-category').value;
+            const amount = parseFloat(document.getElementById('limit-amount').value);
+            if (!amount || amount <= 0) return;
+
+            const limits = getLimits();
+            limits[category] = amount;
+            saveLimits(limits);
+
+            closeLimitModal();
+            updateUI();
+        }
+
         function deleteOperation(id) {
-            if(confirm('Удалить эту операцию?')) {
-                let ops = getOperations();
-                ops = ops.filter(item => item.id !== id);
+            if(confirm('Удалить?')) {
+                let ops = getOperations().filter(item => item.id !== id);
                 saveOperations(ops);
                 updateUI();
             }
         }
 
         function clearAllData() {
-            if(confirm('Вы уверены, что хотите удалить все данные?')) {
+            if(confirm('Удалить ВСЕ данные?')) {
                 localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(LIMITS_KEY);
                 updateUI();
             }
         }
 
-        // --- 5. ЛОГИКА СТАТИСТИКИ ---
+        // --- 5. СТАТИСТИКА (логика без изменений) ---
         function openStatsCategory(type) {
             currentStatsType = type;
             document.getElementById('stats-level-1').style.display = 'none';
             document.getElementById('stats-level-2').style.display = 'block';
             document.getElementById('stats-level-3').style.display = 'none';
-
             const title = document.getElementById('stats-title-categories');
             title.innerText = type === 'income' ? 'Категории доходов' : 'Категории расходов';
             title.style.color = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
-
             renderCategoryList(type);
         }
 
@@ -394,31 +353,16 @@
             const ops = getOperations().filter(op => op.type === type);
             const container = document.getElementById('stats-categories-container');
             container.innerHTML = '';
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
 
-            if (ops.length === 0) {
-                container.innerHTML = '<div class="empty-text">Нет операций в этой категории</div>';
-                return;
-            }
-
-            // Группируем по категориям
             const categories = {};
-            ops.forEach(op => {
-                if (!categories[op.category]) categories[op.category] = 0;
-                categories[op.category] += op.amount;
-            });
+            ops.forEach(op => { categories[op.category] = (categories[op.category] || 0) + op.amount; });
 
-            // Выводим
             Object.keys(categories).sort().forEach(cat => {
                 const div = document.createElement('div');
                 div.className = 'stat-category-item';
                 div.onclick = () => openStatsDetails(cat);
-                
-                div.innerHTML = `
-                    <span class="stat-category-name">${cat}</span>
-                    <span class="stat-category-amount" style="color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">
-                        ${categories[cat].toLocaleString('ru-RU')} ₽
-                    </span>
-                `;
+                div.innerHTML = `<span class="stat-category-name">${cat}</span><span class="stat-category-amount" style="color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">${categories[cat].toLocaleString('ru-RU')} ₽</span>`;
                 container.appendChild(div);
             });
         }
@@ -427,30 +371,19 @@
             currentStatsCategory = category;
             document.getElementById('stats-level-2').style.display = 'none';
             document.getElementById('stats-level-3').style.display = 'block';
-
-            const title = document.getElementById('stats-title-details');
-            title.innerText = `История: ${category}`;
-
+            document.getElementById('stats-title-details').innerText = `История: ${category}`;
             renderCategoryDetails(currentStatsType, category);
         }
 
         function renderCategoryDetails(type, category) {
-            const ops = getOperations()
-                .filter(op => op.type === type && op.category === category)
-                .sort((a, b) => new Date(b.date) - new Date(a.date)); // Сначала новые
-
+            const ops = getOperations().filter(op => op.type === type && op.category === category).sort((a, b) => new Date(b.date) - new Date(a.date));
             const container = document.getElementById('stats-details-container');
             container.innerHTML = '';
-
-            if (ops.length === 0) {
-                container.innerHTML = '<div class="empty-text">Нет операций</div>';
-                return;
-            }
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
 
             ops.forEach(op => {
                 const div = document.createElement('div');
                 div.className = 'expense-item';
-                
                 div.innerHTML = `
                     <div class="expense-info">
                         <span class="expense-category">${formatDateTime(op.date)}</span>
@@ -462,54 +395,78 @@
             });
         }
 
-        function goBackToStats1() {
-            document.getElementById('stats-level-2').style.display = 'none';
-            document.getElementById('stats-level-3').style.display = 'none';
-            document.getElementById('stats-level-1').style.display = 'block';
-        }
+        function goBackToStats1() { document.getElementById('stats-level-2').style.display = 'none'; document.getElementById('stats-level-3').style.display = 'none'; document.getElementById('stats-level-1').style.display = 'block'; }
+        function goBackToStats2() { document.getElementById('stats-level-3').style.display = 'none'; document.getElementById('stats-level-2').style.display = 'block'; renderCategoryList(currentStatsType); }
 
-        function goBackToStats2() {
-            document.getElementById('stats-level-3').style.display = 'none';
-            document.getElementById('stats-level-2').style.display = 'block';
-            // Перерисовываем категории, так как могли удалить операцию
-            renderCategoryList(currentStatsType);
-        }
-
-        // --- 6. ОБЩИЙ РЕНДЕР ---
+        // --- 6. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
         function updateUI() {
             const ops = getOperations();
+            const limits = getLimits();
             
-            // Считаем суммы
             let totalIncome = 0;
             let totalExpense = 0;
             
+            // Считаем общие суммы и траты по категориям для лимитов
+            const expensesByCategory = {};
             ops.forEach(op => {
-                if (op.type === 'income') totalIncome += op.amount;
-                else totalExpense += op.amount;
+                if (op.type === 'income') {
+                    totalIncome += op.amount;
+                } else {
+                    totalExpense += op.amount;
+                    expensesByCategory[op.category] = (expensesByCategory[op.category] || 0) + op.amount;
+                }
             });
 
             document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
 
-            // Рендерим список на главной (ТОЛЬКО ПОСЛЕДНИЕ 5)
-            const container = document.getElementById('home-list-container');
-            container.innerHTML = '';
+            // Рендер лимитов
+            const limitsSection = document.getElementById('limits-section');
+            const limitsContainer = document.getElementById('limits-container');
+            
+            if (Object.keys(limits).length > 0) {
+                limitsSection.style.display = 'block';
+                limitsContainer.innerHTML = '';
+                
+                Object.keys(limits).forEach(cat => {
+                    const limit = limits[cat];
+                    const spent = expensesByCategory[cat] || 0;
+                    let percent = (spent / limit) * 100;
+                    if (percent > 100) percent = 100;
 
-            if (ops.length === 0) {
-                container.innerHTML = '<div class="empty-text">Нет операций. Добавьте первую!</div>';
-                return;
+                    let fillClass = '';
+                    if (percent >= 90) fillClass = 'danger';
+                    else if (percent >= 70) fillClass = 'warning';
+
+                    const div = document.createElement('div');
+                    div.className = 'limit-item';
+                    div.innerHTML = `
+                        <div class="limit-header">
+                            <span>${cat}</span>
+                            <span>${spent.toLocaleString('ru-RU')} / ${limit.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="limit-progress-bg">
+                            <div class="limit-progress-fill ${fillClass}" style="width: ${percent}%"></div>
+                        </div>
+                    `;
+                    limitsContainer.appendChild(div);
+                });
+            } else {
+                limitsSection.style.display = 'none';
             }
 
-            const reversed = [...ops].reverse().slice(0, 5); // Берем только 5 последних
+            // Рендер последних 5 операций
+            const container = document.getElementById('home-list-container');
+            container.innerHTML = '';
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
 
+            const reversed = [...ops].reverse().slice(0, 5);
             reversed.forEach((item, index) => {
                 const div = document.createElement('div');
                 div.className = 'expense-item';
                 div.style.animationDelay = (index * 0.05) + 's'; 
-                
                 const sign = item.type === 'income' ? '+' : '-';
                 const amountClass = item.type === 'income' ? 'income' : 'expense';
-
                 div.innerHTML = `
                     <div class="expense-info">
                         <span class="expense-category">${item.category}</span>
@@ -522,7 +479,6 @@
             });
         }
 
-        // Инициализация
         updateUI();
     </script>
 </body>
