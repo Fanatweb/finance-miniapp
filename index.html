@@ -618,4 +618,29 @@
             // Последние 5 операций
             const container = document.getElementById('home-list-container');
             container.innerHTML = '';
-            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Н
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
+
+            const latestOps = sortedOps.reverse().slice(0, 5);
+            
+            latestOps.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'expense-item';
+                div.style.animationDelay = (index * 0.05) + 's'; 
+                const sign = item.type === 'income' ? '+' : '-';
+                const amountClass = item.type === 'income' ? 'income' : 'expense';
+                div.innerHTML = `
+                    <div class="expense-info">
+                        <span class="expense-category">${item.category}</span>
+                        <span class="expense-amount ${amountClass}">${sign}${item.amount.toLocaleString('ru-RU')} ₽</span>
+                        <span class="expense-time">${formatDateTime(item.date)}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteOperation(${item.id})">×</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
