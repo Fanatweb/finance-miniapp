@@ -44,19 +44,26 @@
         .card.income .card-amount { color: var(--income-color); }
         .card.expense .card-amount { color: var(--expense-color); }
 
-        .action-buttons { display: flex; gap: 12px; margin-bottom: 32px; }
+        .action-buttons { display: flex; gap: 12px; margin-bottom: 16px; }
         .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; text-align: center; }
         .btn:active { opacity: 0.7; }
         .btn-income { background-color: var(--income-color); color: white; }
         .btn-expense { background-color: var(--expense-color); color: white; }
         .btn-primary { background-color: var(--button-color); color: white; }
+        .btn-secondary { background-color: var(--secondary-bg); color: var(--text-color); }
+
+        /* Плашка для добавления на другую дату */
+        .backdate-banner {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px; margin-bottom: 24px; border-radius: 12px;
+            background-color: var(--secondary-bg); color: var(--button-color);
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            border: 1px dashed var(--button-color);
+        }
+        .backdate-banner:active { opacity: 0.7; }
 
         .section-title { font-size: 18px; margin-bottom: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
-        .expense-item {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg);
-            border-radius: 12px; animation: slideIn 0.3s ease-out forwards;
-        }
+        .expense-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; animation: slideIn 0.3s ease-out forwards; }
         .expense-info { display: flex; flex-direction: column; gap: 4px; }
         .expense-category { font-size: 12px; color: var(--hint-color); text-transform: capitalize; }
         .expense-amount { font-size: 16px; font-weight: bold; }
@@ -67,21 +74,16 @@
         .delete-btn:active { color: var(--danger-color); }
         .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
 
-        /* --- Стили для лимитов --- */
+        /* Лимиты */
         .limits-container { margin-bottom: 24px; }
-        .limit-item {
-            background-color: var(--secondary-bg);
-            padding: 12px;
-            border-radius: 12px;
-            margin-bottom: 8px;
-        }
+        .limit-item { background-color: var(--secondary-bg); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
         .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
         .limit-progress-bg { height: 6px; background-color: rgba(0,0,0,0.1); border-radius: 3px; overflow: hidden; }
         .limit-progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; background-color: var(--income-color); }
         .limit-progress-fill.warning { background-color: var(--warning-color); }
         .limit-progress-fill.danger { background-color: var(--danger-color); }
         
-        /* --- Статистика --- */
+        /* Статистика */
         .back-btn { background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0; }
         .stat-category-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; cursor: pointer; }
         .stat-category-item:active { opacity: 0.7; }
@@ -94,21 +96,21 @@
         .stat-row p { font-size: 14px; opacity: 0.9; }
         .stat-title { font-size: 20px; margin-bottom: 16px; font-weight: bold; }
 
-        /* --- Настройки --- */
+        /* Настройки */
         .settings-section { background-color: var(--secondary-bg); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
         .settings-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1); font-size: 16px; }
         .settings-item:last-child { border-bottom: none; padding-bottom: 0; }
         .settings-item:first-child { padding-top: 0; }
         .settings-btn { background: none; border: none; color: var(--button-color); font-weight: 600; cursor: pointer; font-size: 15px; }
 
-        /* --- Меню и модалки --- */
+        /* Меню и модалки */
         .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background-color: var(--bg-color); border-top: 1px solid var(--secondary-bg); padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
         .tab-item { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--hint-color); cursor: pointer; font-weight: 500; }
         .tab-item.active { color: var(--button-color); }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 1000; }
         .modal-overlay.active { display: flex; }
-        .modal-content { background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: slideUp 0.3s ease-out; }
+        .modal-content { background-color: var(--bg-color); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: slideUp 0.3s ease-out; max-height: 90vh; overflow-y: auto;}
         @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .modal-header h2 { font-size: 20px; }
@@ -117,6 +119,7 @@
         label { display: block; font-size: 14px; color: var(--hint-color); margin-bottom: 6px; }
         input, select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--secondary-bg); background-color: var(--secondary-bg); color: var(--text-color); font-size: 16px; outline: none; }
         input:focus, select:focus { border-color: var(--button-color); }
+        input[type="datetime-local"] { -webkit-appearance: none; }
     </style>
 </head>
 <body>
@@ -144,6 +147,11 @@
             <button class="btn btn-expense" onclick="openModal('expense')">- Расход</button>
         </div>
 
+        <!-- Новая плашка для ввода на другую дату -->
+        <div class="backdate-banner" onclick="openBackdateModal()">
+            <span>📅</span> Добавить на другую дату
+        </div>
+
         <!-- Блок лимитов -->
         <div id="limits-section" style="display: none;">
             <div class="section-title">Мои лимиты</div>
@@ -154,7 +162,7 @@
         <div id="home-list-container"></div>
     </div>
 
-    <!-- ЭКРАН 2: СТАТИСТИКА (без изменений) -->
+    <!-- ЭКРАН 2: СТАТИСТИКА -->
     <div id="screen-stats" class="screen">
         <div id="stats-level-1">
             <div class="header"><h1>Статистика 📊</h1><p>Детальный анализ</p></div>
@@ -173,7 +181,7 @@
         </div>
     </div>
 
-    <!-- ЭКРАН 3: НАСТРОЙКИ (Добавлены лимиты) -->
+    <!-- ЭКРАН 3: НАСТРОЙКИ -->
     <div id="screen-settings" class="screen">
         <div class="header">
             <h1>Настройки ⚙️</h1>
@@ -197,13 +205,33 @@
         <div class="tab-item" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: Операция -->
+    <!-- МОДАЛЬНОЕ ОКНО: Быстрая операция (на сегодня) -->
     <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2 id="modal-title">Новая операция</h2><button class="close-btn" onclick="closeModal()">×</button></div>
             <div class="input-group"><label>Сумма</label><input type="number" id="amount" placeholder="0" inputmode="decimal"></div>
             <div class="input-group"><label>Категория</label><select id="category"></select></div>
             <button class="btn" id="save-btn" onclick="saveOperation()" style="width: 100%;">Записать</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: На другую дату -->
+    <div class="modal-overlay" id="backdate-modal" onclick="closeBackdateModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Добавить на дату</h2><button class="close-btn" onclick="closeBackdateModal()">×</button></div>
+            
+            <div class="input-group">
+                <label>Тип операции</label>
+                <select id="backdate-type" onchange="updateBackdateCategories()">
+                    <option value="expense">Расход</option>
+                    <option value="income">Доход</option>
+                </select>
+            </div>
+            <div class="input-group"><label>Сумма</label><input type="number" id="backdate-amount" placeholder="0" inputmode="decimal"></div>
+            <div class="input-group"><label>Категория</label><select id="backdate-category"></select></div>
+            <div class="input-group"><label>Дата и время</label><input type="datetime-local" id="backdate-date"></div>
+            
+            <button class="btn btn-primary" onclick="saveBackdateOperation()" style="width: 100%;">Сохранить</button>
         </div>
     </div>
 
@@ -235,24 +263,17 @@
             document.getElementById('user-name').innerText = tg.initDataUnsafe.user.first_name;
         }
 
-        const STORAGE_KEY = 'finance_operations_v3'; // Новая версия базы
-        const LIMITS_KEY = 'finance_limits_v1'; // Ключ для лимитов
+        const STORAGE_KEY = 'finance_operations_v3';
+        const LIMITS_KEY = 'finance_limits_v1';
         
         let currentOperationType = 'expense';
         let currentStatsType = null;
         let currentStatsCategory = null;
 
-        // --- 1. РАБОТА С ДАННЫМИ ---
-        function getOperations() {
-            const data = localStorage.getItem(STORAGE_KEY);
-            return data ? JSON.parse(data) : [];
-        }
+        // --- РАБОТА С ДАННЫМИ ---
+        function getOperations() { const data = localStorage.getItem(STORAGE_KEY); return data ? JSON.parse(data) : []; }
         function saveOperations(ops) { localStorage.setItem(STORAGE_KEY, JSON.stringify(ops)); }
-
-        function getLimits() {
-            const data = localStorage.getItem(LIMITS_KEY);
-            return data ? JSON.parse(data) : {};
-        }
+        function getLimits() { const data = localStorage.getItem(LIMITS_KEY); return data ? JSON.parse(data) : {}; }
         function saveLimits(limits) { localStorage.setItem(LIMITS_KEY, JSON.stringify(limits)); }
 
         function formatDateTime(isoString) {
@@ -260,7 +281,7 @@
             return date.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         }
 
-        // --- 2. НАВИГАЦИЯ ---
+        // --- НАВИГАЦИЯ ---
         function switchTab(tabId, element) {
             document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
             document.getElementById(`screen-${tabId}`).classList.add('active');
@@ -269,12 +290,11 @@
             if (tabId === 'stats') goBackToStats1();
         }
 
-        // --- 3. МОДАЛЬНЫЕ ОКНА ---
+        // --- ОБЫЧНЫЕ ОПЕРАЦИИ ---
         function openModal(type) {
             currentOperationType = type;
             document.getElementById('modal-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
-            const saveBtn = document.getElementById('save-btn');
-            saveBtn.style.backgroundColor = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
+            document.getElementById('save-btn').style.backgroundColor = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
             
             const categorySelect = document.getElementById('category');
             categorySelect.innerHTML = type === 'income' 
@@ -287,14 +307,6 @@
         function closeModal() { document.getElementById('modal').classList.remove('active'); }
         function closeModalOnOverlay(event) { if (event.target.id === 'modal') closeModal(); }
 
-        function openLimitModal() {
-            document.getElementById('limit-amount').value = '';
-            document.getElementById('limit-modal').classList.add('active');
-        }
-        function closeLimitModal() { document.getElementById('limit-modal').classList.remove('active'); }
-        function closeLimitModalOnOverlay(event) { if (event.target.id === 'limit-modal') closeLimitModal(); }
-
-        // --- 4. ДЕЙСТВИЯ ---
         function saveOperation() {
             const amount = parseFloat(document.getElementById('amount').value);
             const category = document.getElementById('category').value;
@@ -307,6 +319,60 @@
             closeModal();
             updateUI();
         }
+
+        // --- ОПЕРАЦИИ НА ДРУГУЮ ДАТУ ---
+        function openBackdateModal() {
+            // Ставим текущую дату по умолчанию в поле (формат YYYY-MM-DDTHH:mm)
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('backdate-date').value = now.toISOString().slice(0, 16);
+            
+            document.getElementById('backdate-type').value = 'expense';
+            updateBackdateCategories();
+            
+            document.getElementById('backdate-amount').value = '';
+            document.getElementById('backdate-modal').classList.add('active');
+        }
+        function closeBackdateModal() { document.getElementById('backdate-modal').classList.remove('active'); }
+        function closeBackdateModalOnOverlay(event) { if (event.target.id === 'backdate-modal') closeBackdateModal(); }
+
+        function updateBackdateCategories() {
+            const type = document.getElementById('backdate-type').value;
+            const categorySelect = document.getElementById('backdate-category');
+            categorySelect.innerHTML = type === 'income' 
+                ? `<option value="Зарплата">Зарплата</option><option value="Фриланс">Фриланс</option><option value="Подарок">Подарок</option><option value="Другое">Другое</option>`
+                : `<option value="Еда">Еда</option><option value="Транспорт">Транспорт</option><option value="Развлечения">Развлечения</option><option value="Жилье">Жилье</option><option value="Другое">Другое</option>`;
+        }
+
+        function saveBackdateOperation() {
+            const type = document.getElementById('backdate-type').value;
+            const amount = parseFloat(document.getElementById('backdate-amount').value);
+            const category = document.getElementById('backdate-category').value;
+            const dateStr = document.getElementById('backdate-date').value;
+
+            if (!amount || amount <= 0 || !dateStr) return;
+
+            const ops = getOperations();
+            ops.push({ 
+                id: Date.now(), 
+                type: type, 
+                amount: amount, 
+                category: category, 
+                date: new Date(dateStr).toISOString() // Сохраняем выбранную дату
+            });
+            saveOperations(ops);
+
+            closeBackdateModal();
+            updateUI();
+        }
+
+        // --- ЛИМИТЫ ---
+        function openLimitModal() {
+            document.getElementById('limit-amount').value = '';
+            document.getElementById('limit-modal').classList.add('active');
+        }
+        function closeLimitModal() { document.getElementById('limit-modal').classList.remove('active'); }
+        function closeLimitModalOnOverlay(event) { if (event.target.id === 'limit-modal') closeLimitModal(); }
 
         function saveLimit() {
             const category = document.getElementById('limit-category').value;
@@ -321,6 +387,7 @@
             updateUI();
         }
 
+        // --- УДАЛЕНИЕ ---
         function deleteOperation(id) {
             if(confirm('Удалить?')) {
                 let ops = getOperations().filter(item => item.id !== id);
@@ -337,7 +404,7 @@
             }
         }
 
-        // --- 5. СТАТИСТИКА (логика без изменений) ---
+        // --- СТАТИСТИКА ---
         function openStatsCategory(type) {
             currentStatsType = type;
             document.getElementById('stats-level-1').style.display = 'none';
@@ -398,17 +465,19 @@
         function goBackToStats1() { document.getElementById('stats-level-2').style.display = 'none'; document.getElementById('stats-level-3').style.display = 'none'; document.getElementById('stats-level-1').style.display = 'block'; }
         function goBackToStats2() { document.getElementById('stats-level-3').style.display = 'none'; document.getElementById('stats-level-2').style.display = 'block'; renderCategoryList(currentStatsType); }
 
-        // --- 6. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
+        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
         function updateUI() {
             const ops = getOperations();
             const limits = getLimits();
             
             let totalIncome = 0;
             let totalExpense = 0;
-            
-            // Считаем общие суммы и траты по категориям для лимитов
             const expensesByCategory = {};
-            ops.forEach(op => {
+            
+            // Сортируем операции по дате (чтобы в "Последних" были именно последние по времени, а не по порядку добавления)
+            const sortedOps = [...ops].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            sortedOps.forEach(op => {
                 if (op.type === 'income') {
                     totalIncome += op.amount;
                 } else {
@@ -460,8 +529,10 @@
             container.innerHTML = '';
             if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
 
-            const reversed = [...ops].reverse().slice(0, 5);
-            reversed.forEach((item, index) => {
+            // Берем 5 последних по дате
+            const latestOps = sortedOps.reverse().slice(0, 5);
+            
+            latestOps.forEach((item, index) => {
                 const div = document.createElement('div');
                 div.className = 'expense-item';
                 div.style.animationDelay = (index * 0.05) + 's'; 
