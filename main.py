@@ -4,7 +4,7 @@ import string
 import json
 import hmac
 import hashlib
-from urllib.parse import parse_qsl
+from urllib.parse import unquote
 from datetime import datetime
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
+# Очищаем токен от любых случайных символов по краям
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip().strip('"').strip("'")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
@@ -84,31 +85,26 @@ def get_db():
     finally: 
         conn.close()
 
-# --- ИСПРАВЛЕННАЯ ВАЛИДАЦИЯ ---
+# --- АБСОЛЮТНО ТОЧНАЯ ВАЛИДАЦИЯ (БЕЗ parse_qsl) ---
 def validate_telegram_data(init_data: str, bot_token: str):
     try:
-        parsed_data = dict(parse_qsl(init_data))
-        
+        parsed_data = {}
+        # Вручную разбиваем строку, чтобы не портить символы '+' и пробелы
+        for chunk in init_data.split('&'):
+            if '=' in chunk:
+                key, val = chunk.split('=', 1)
+                # Декодируем URL, сохраняя все спецсимволы
+                parsed_data[key] = unquote(val)
+                
         if "hash" not in parsed_data:
             return None
             
         received_hash = parsed_data.pop("hash")
-        # Убираем поле signature, которое Telegram добавляет в новых версиях
+        # Игнорируем поле signature, если оно есть
         parsed_data.pop("signature", None)
 
-        # Ключевой момент: приводим вложенные JSON-объекты к строгому формату Telegram
-        data_check_parts = []
-        for key, value in sorted(parsed_data.items()):
-            if key in ["user", "chat", "sender", "receiver"]:
-                try:
-                    obj = json.loads(value)
-                    # Жесткая сериализация без пробелов и с ASCII-кодированием
-                    value = json.dumps(obj, separators=(',', ':'), ensure_ascii=True)
-                except json.JSONDecodeError:
-                    pass
-            data_check_parts.append(f"{key}={value}")
-            
-        data_check_string = "\n".join(data_check_parts)
+        # Формируем строку строго по документации
+        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
         
         # Вычисляем хеш
         secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
@@ -118,7 +114,7 @@ def validate_telegram_data(init_data: str, bot_token: str):
             return parsed_data
         else:
             print("❌ ХЕШ НЕ СОВПАЛ!")
-            print(f"Строка проверки: {data_check_string}")
+            print(f"Строка проверки: {repr(data_check_string)}")
             return None
     except Exception as e:
         print(f"❌ ОШИБКА ВАЛИДАЦИИ: {e}")
