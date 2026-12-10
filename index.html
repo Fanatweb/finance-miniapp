@@ -51,7 +51,8 @@
         .header p { color: var(--hint-color); font-size: 14px; }
 
         .dashboard { display: flex; gap: 12px; margin-bottom: 24px; }
-        .card { flex: 1; padding: 16px; border-radius: 16px; background-color: var(--secondary-bg); display: flex; flex-direction: column; gap: 8px; }
+        .card { flex: 1; padding: 16px; border-radius: 16px; background-color: var(--secondary-bg); display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: transform 0.1s; }
+        .card:active { transform: scale(0.98); }
         .card-title { font-size: 12px; color: var(--hint-color); text-transform: uppercase; letter-spacing: 0.5px; }
         .card-amount { font-size: 20px; font-weight: bold; }
         .card.income .card-amount { color: var(--income-color); }
@@ -65,7 +66,6 @@
         .btn-expense { background-color: var(--expense-color); color: white; }
         .btn-primary { background-color: var(--button-color); color: white; }
         .btn-secondary { background-color: var(--secondary-bg); color: var(--text-color); }
-        .btn-gold { background: linear-gradient(135deg, #ffd700, #ffb700); color: #000; }
 
         .backdate-banner {
             display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -267,6 +267,10 @@
         .shop-buy-btn.owned {
             background: var(--income-color); color: white;
         }
+        .shop-buy-btn.disabled-feature {
+            background: var(--secondary-bg); color: var(--text-color);
+            border: 1px solid var(--hint-color);
+        }
         .coins-balance {
             display: flex; align-items: center; gap: 8px;
             padding: 16px; margin-bottom: 20px; border-radius: 16px;
@@ -306,6 +310,11 @@
             background: var(--secondary-bg); color: var(--text-color);
         }
         .test-panel button:active { opacity: 0.7; }
+        
+        .test-toggle-btn {
+            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--danger-color); 
+            background: transparent; color: var(--danger-color); font-weight: 600; margin-top: 10px;
+        }
     </style>
 </head>
 <body>
@@ -318,11 +327,11 @@
         </div>
 
         <div class="dashboard">
-            <div class="card income">
+            <div class="card income" onclick="toggleBalanceVisibility()">
                 <span class="card-title">Доходы</span>
                 <span class="card-amount" id="total-income">0 ₽</span>
             </div>
-            <div class="card expense">
+            <div class="card expense" onclick="toggleBalanceVisibility()">
                 <span class="card-title">Расходы</span>
                 <span class="card-amount" id="total-expense">0 ₽</span>
             </div>
@@ -386,6 +395,8 @@
             <h1>Настройки ⚙️</h1>
             <p>Управление приложением</p>
         </div>
+
+        <div id="test-panel-container"></div> <!-- Сюда вставится тест-панель -->
 
         <div class="settings-section">
             <div class="settings-item">
@@ -593,16 +604,15 @@
         }
 
         // --- КЛЮЧИ ---
-        // Рабочие данные (удаляются кнопкой "Очистить все данные")
         const STORAGE_KEY = 'finance_operations_v3';
         const LIMITS_KEY = 'finance_limits_v1';
         const CONTROL_MODE_KEY = 'finance_control_mode';
         const CATEGORIES_KEY = 'finance_categories_v1';
-        // Аккаунт-данные (НЕ удаляются)
         const ACCOUNT_PREFIX = 'account_';
         const ACHIEVEMENTS_KEY = ACCOUNT_PREFIX + 'achievements_v1';
         const COINS_KEY = ACCOUNT_PREFIX + 'coins_v1';
         const PURCHASES_KEY = ACCOUNT_PREFIX + 'purchases_v1';
+        const DISABLED_FEATURES_KEY = ACCOUNT_PREFIX + 'disabled_features_v1'; // Новый ключ
         const FIRST_LAUNCH_KEY = ACCOUNT_PREFIX + 'first_launch_v1';
         const PROMOS_USED_KEY = ACCOUNT_PREFIX + 'promos_used_v1';
         const REFERRAL_CODE_KEY = ACCOUNT_PREFIX + 'referral_code_v1';
@@ -631,7 +641,6 @@
             ]
         };
 
-        // --- ИНИЦИАЛИЗАЦИЯ АККАУНТА ---
         function initAccount() {
             if (!localStorage.getItem(FIRST_LAUNCH_KEY)) {
                 localStorage.setItem(FIRST_LAUNCH_KEY, new Date().toISOString());
@@ -649,7 +658,6 @@
         }
 
         // --- ДОСТИЖЕНИЯ ---
-        // Обычные (видны всегда)
         const PUBLIC_ACHIEVEMENTS = [
             { id: 'first_op',     icon: '🎯', title: 'Первый шаг',        desc: 'Добавьте первую операцию',              target: 1,  reward: 10,  check: s => s.totalOps >= 1 },
             { id: 'ten_ops',      icon: '📊', title: 'В ритме',           desc: 'Добавьте 10 операций',                  target: 10, reward: 25,  check: s => s.totalOps >= 10 },
@@ -663,7 +671,6 @@
             { id: 'saver',        icon: '🐷', title: 'На пути к цели',    desc: 'Баланс (доходы − расходы) > 0',         target: 1,  reward: 40,  check: s => s.balance > 0 }
         ];
 
-        // Секретные (название подсказывает, но описание скрыто до получения)
         const SECRET_ACHIEVEMENTS = [
             { id: 'secret_night_owl',  icon: '🌙', title: 'Ночной бухгалтер',   desc: 'Добавьте операцию между 00:00 и 05:00', target: 1, reward: 50, secret: true, check: s => s.hasNightOperation },
             { id: 'secret_big_spender', icon: '💸', title: 'Крупный куш',        desc: 'Добавьте расход на сумму более 100 000 ₽', target: 1, reward: 75, secret: true, check: s => s.hasBigExpense },
@@ -678,7 +685,7 @@
         const SHOP_ITEMS = [
             { id: 'dark_theme',    icon: '🌙', title: 'Тёмная тема',              desc: 'Переключить оформление на тёмное',            price: 50,  permanent: true },
             { id: 'gold_frame',    icon: '👑', title: 'Золотая рамка',            desc: 'Бейдж «GOLD» рядом с вашим именем',           price: 100, permanent: true },
-            { id: 'hide_balance',  icon: '🙈', title: 'Скрыть баланс',            desc: 'Суммы на главной заменяются на ••••',         price: 80,  permanent: true },
+            { id: 'hide_balance',  icon: '🙈', title: 'Скрыть баланс',            desc: 'Суммы на главной скрыты. Нажмите на карточку, чтобы показать.', price: 80,  permanent: true },
             { id: 'pro_badge',     icon: '⭐', title: 'Значок «Профи»',           desc: 'Показывает, что вы опытный пользователь',     price: 200, permanent: true },
             { id: 'extra_colors',  icon: '🎨', title: 'Расширенная палитра',      desc: 'Больше цветов для категорий',                 price: 120, permanent: true },
             { id: 'coin_rain',     icon: '🎉', title: 'Золотой дождь',            desc: 'Анимация монет при открытии приложения',      price: 150, permanent: true }
@@ -701,6 +708,9 @@
         
         let newCatType = 'expense';
         let selectedColor = PALETTE[0];
+        
+        // Переменная для отображения скрытого баланса
+        let balanceIsRevealed = false;
 
         // --- РАБОТА С ДАННЫМИ ---
         function getOperations() { const data = localStorage.getItem(STORAGE_KEY); return data ? JSON.parse(data) : []; }
@@ -716,6 +726,10 @@
         function savePromosUsed(list) { localStorage.setItem(PROMOS_USED_KEY, JSON.stringify(list)); }
         function isTestMode() { return localStorage.getItem(TEST_MODE_KEY) === '1'; }
         function setTestMode(v) { localStorage.setItem(TEST_MODE_KEY, v ? '1' : '0'); }
+        
+        // Отключенные фичи
+        function getDisabledFeatures() { const raw = localStorage.getItem(DISABLED_FEATURES_KEY); return raw ? JSON.parse(raw) : []; }
+        function saveDisabledFeatures(list) { localStorage.setItem(DISABLED_FEATURES_KEY, JSON.stringify(list)); }
 
         function formatDateTime(isoString) {
             const date = new Date(isoString);
@@ -738,6 +752,12 @@
             const now = new Date();
             const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
             return lastDay.getDate() - now.getDate();
+        }
+
+        function toggleBalanceVisibility() {
+            if (!getPurchases().includes('hide_balance') || getDisabledFeatures().includes('hide_balance')) return;
+            balanceIsRevealed = !balanceIsRevealed;
+            updateUI();
         }
 
         // --- УПРАВЛЕНИЕ РЕЖИМОМ ---
@@ -770,7 +790,10 @@
             if (tabId === 'stats') goBackToStats1();
             if (tabId === 'achievements') renderAchievements();
             if (tabId === 'shop') renderShop();
-            if (tabId === 'settings') renderMyReferralCode();
+            if (tabId === 'settings') { 
+                renderMyReferralCode(); 
+                renderTestPanel(); 
+            }
         }
 
         let touchStartX = 0, touchEndX = 0, touchStartY = 0, isSwipingScreen = false;
@@ -850,10 +873,13 @@
             
             const picker = document.getElementById('color-picker');
             picker.innerHTML = '';
-            const palette = getPurchases().includes('extra_colors') ? PALETTE.concat([
-                '#ff006e', '#8338ec', '#3a86ff', '#06ffa5', '#ffbe0b',
-                '#fb5607', '#ff006e', '#b5179e', '#7209b7', '#4cc9f0'
-            ]) : PALETTE;
+            let palette = [...PALETTE];
+            if (getPurchases().includes('extra_colors') && !getDisabledFeatures().includes('extra_colors')) {
+                palette = palette.concat([
+                    '#ff006e', '#8338ec', '#3a86ff', '#06ffa5', '#ffbe0b',
+                    '#fb5607', '#ff006e', '#b5179e', '#7209b7', '#4cc9f0'
+                ]);
+            }
             palette.forEach(color => {
                 const div = document.createElement('div');
                 div.className = `color-option ${color === selectedColor ? 'selected' : ''}`;
@@ -1252,7 +1278,6 @@
             localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(list));
         }
 
-        // Собираем статистику ТОЛЬКО по операциям после первого запуска
         function collectAchievementStats() {
             const firstLaunch = getFirstLaunchDate().getTime();
             const ops = getOperations().filter(op => new Date(op.date).getTime() >= firstLaunch);
@@ -1273,7 +1298,6 @@
                 if ((expensesByCategory[cat] || 0) > limits[cat]) overLimitCount++;
             });
 
-            // Пользовательские категории, созданные после первого запуска
             const defaultIncomeNames = DEFAULT_CATEGORIES.income.map(c => c.name.toLowerCase());
             const defaultExpenseNames = DEFAULT_CATEGORIES.expense.map(c => c.name.toLowerCase());
             let customCategories = 0;
@@ -1289,7 +1313,6 @@
             let balance = 0;
             ops.forEach(op => { balance += op.type === 'income' ? op.amount : -op.amount; });
 
-            // Секретные условия
             let hasNightOperation = false, hasMorningOperation = false, hasBigExpense = false;
             const usedCatNames = new Set();
             const monthKeys = new Set();
@@ -1327,7 +1350,7 @@
                 case 'week_streak': return stats.distinctDays;
                 case 'saver': return stats.balance > 0 ? 1 : 0;
                 case 'secret_night_owl': return stats.hasNightOperation ? 1 : 0;
-                case 'secret_morning': return stats.hasMorningOperation ? 1 : 0;
+                case 'secret_early_bird': return stats.hasMorningOperation ? 1 : 0;
                 case 'secret_big_spender': return stats.hasBigExpense ? 1 : 0;
                 case 'secret_diverse': return stats.usedCategories;
                 case 'secret_perfectionist': return stats.hasThreeMonths ? 1 : 0;
@@ -1341,7 +1364,6 @@
             const newlyUnlocked = [];
             let coinsEarned = 0;
 
-            // В тестовом режиме разблокируем всё
             if (isTestMode()) {
                 ALL_ACHIEVEMENTS.forEach(ach => {
                     if (!unlocked.includes(ach.id)) {
@@ -1400,7 +1422,6 @@
 
             ALL_ACHIEVEMENTS.forEach(ach => {
                 const isUnlocked = unlocked.includes(ach.id);
-                // Секретные ачивки: показываем только если получены (или тест-режим)
                 if (ach.secret && !isUnlocked && !isTestMode()) {
                     const div = document.createElement('div');
                     div.className = 'achievement-item secret-locked';
@@ -1452,13 +1473,27 @@
         function renderShop() {
             const coins = getCoins();
             const purchases = getPurchases();
+            const disabledFeatures = getDisabledFeatures();
             const container = document.getElementById('shop-list');
             container.innerHTML = '';
             updateCoinsDisplay();
 
             SHOP_ITEMS.forEach(item => {
                 const owned = purchases.includes(item.id);
+                const isDisabled = disabledFeatures.includes(item.id);
                 const canBuy = coins >= item.price && !owned;
+                
+                let btnHtml = '';
+                if (owned) {
+                    if (isDisabled) {
+                        btnHtml = `<button class="shop-buy-btn disabled-feature" onclick="toggleFeature('${item.id}', true)">Включить</button>`;
+                    } else {
+                        btnHtml = `<button class="shop-buy-btn owned" onclick="toggleFeature('${item.id}', false)">Отключить</button>`;
+                    }
+                } else {
+                    btnHtml = `<button class="shop-buy-btn" ${canBuy ? '' : 'disabled'} onclick="buyItem('${item.id}')">${item.price} 🪙</button>`;
+                }
+
                 const div = document.createElement('div');
                 div.className = 'shop-item';
                 div.innerHTML = `
@@ -1467,11 +1502,7 @@
                         <div class="shop-title">${item.title}</div>
                         <div class="shop-desc">${item.desc}</div>
                     </div>
-                    <button class="shop-buy-btn ${owned ? 'owned' : ''}" 
-                        ${owned ? 'disabled' : (canBuy ? '' : 'disabled')}
-                        onclick="buyItem('${item.id}')">
-                        ${owned ? '✓ Куплено' : `${item.price} 🪙`}
-                    </button>
+                    ${btnHtml}
                 `;
                 container.appendChild(div);
             });
@@ -1489,6 +1520,27 @@
             purchases.push(id);
             savePurchases(purchases);
 
+            // Если купили, то сразу включаем фичу
+            let disabled = getDisabledFeatures();
+            disabled = disabled.filter(f => f !== id);
+            saveDisabledFeatures(disabled);
+
+            applyPurchases();
+            renderShop();
+            updateUI();
+        }
+
+        function toggleFeature(id, enable) {
+            let disabled = getDisabledFeatures();
+            if (enable) {
+                disabled = disabled.filter(f => f !== id);
+            } else {
+                if (!disabled.includes(id)) disabled.push(id);
+            }
+            saveDisabledFeatures(disabled);
+            
+            if (id === 'hide_balance') balanceIsRevealed = false; // Сбрасываем показ при выкл
+            
             applyPurchases();
             renderShop();
             updateUI();
@@ -1496,14 +1548,12 @@
 
         function applyPurchases() {
             const purchases = getPurchases();
-            document.body.classList.toggle('dark-theme', purchases.includes('dark_theme'));
+            const disabled = getDisabledFeatures();
+            
+            const hasDarkTheme = purchases.includes('dark_theme') && !disabled.includes('dark_theme');
+            document.body.classList.toggle('dark-theme', hasDarkTheme);
 
-            const hideBalance = purchases.includes('hide_balance');
-            document.querySelectorAll('#total-income, #total-expense').forEach(el => {
-                el.classList.toggle('hidden-amount', hideBalance);
-            });
-
-            if (purchases.includes('coin_rain')) {
+            if (purchases.includes('coin_rain') && !disabled.includes('coin_rain')) {
                 if (!window._coinRainShown) {
                     window._coinRainShown = true;
                     setTimeout(showCoinRain, 600);
@@ -1516,10 +1566,12 @@
             const badges = document.getElementById('user-badges');
             if (!badges) return;
             const purchases = getPurchases();
+            const disabled = getDisabledFeatures();
+            
             let html = '';
             if (isTestMode()) html += '<span class="test-badge">TEST</span>';
-            if (purchases.includes('gold_frame')) html += '<span class="gold-frame">GOLD</span>';
-            if (purchases.includes('pro_badge')) html += '<span class="pro-badge">PRO</span>';
+            if (purchases.includes('gold_frame') && !disabled.includes('gold_frame')) html += '<span class="gold-frame">GOLD</span>';
+            if (purchases.includes('pro_badge') && !disabled.includes('pro_badge')) html += '<span class="pro-badge">PRO</span>';
             badges.innerHTML = html;
         }
 
@@ -1553,8 +1605,20 @@
             const code = document.getElementById('promo-input').value.trim();
             const used = getPromosUsed();
             if (!code) return alert('Введите промокод');
-            if (used.includes(code)) return alert('Этот промокод уже использован');
+            
             const promo = PROMO_CODES[code];
+            
+            // Промокод на выключение тест-режима
+            if (code === 'LeKsDevelopment!1StarWars' && isTestMode()) {
+                setTestMode(false);
+                renderTestPanel();
+                updateBadges();
+                alert('🔒 Режим тестирования отключён!');
+                closePromoModal();
+                return;
+            }
+
+            if (used.includes(code)) return alert('Этот промокод уже использован');
             if (!promo) return alert('Неверный промокод');
 
             if (promo.type === 'coins') {
@@ -1566,7 +1630,6 @@
                 setTestMode(true);
                 used.push(code);
                 savePromosUsed(used);
-                // Сразу разблокируем всё
                 checkAchievements(true);
                 applyPurchases();
                 alert('🔓 Режим тестирования активирован! Все достижения разблокированы.');
@@ -1575,6 +1638,7 @@
             renderShop();
             updateUI();
             updateBadges();
+            renderTestPanel();
         }
 
         // --- РЕФЕРАЛЫ ---
@@ -1598,12 +1662,9 @@
             const myCode = localStorage.getItem(REFERRAL_CODE_KEY);
             if (code === myCode) return alert('Нельзя использовать свой код');
 
-            // Имитация: начисляем +50 себе
             saveCoins(getCoins() + 50);
             localStorage.setItem(REFERRAL_USED_KEY, code);
 
-            // Имитация: "пригласившему" тоже +50 (сохраняем в отдельный лог, чтобы если он зайдёт на этом устройстве — увидел)
-            // В реальном приложении это делает сервер.
             const invitedLog = JSON.parse(localStorage.getItem('account_referral_invited_log') || '[]');
             invitedLog.push({ code: code, from: myCode, date: new Date().toISOString() });
             localStorage.setItem('account_referral_invited_log', JSON.stringify(invitedLog));
@@ -1629,8 +1690,8 @@
                             <button onclick="testAddCoins(-100)">-100 🪙</button>
                             <button onclick="testResetCoins()">Сбросить монеты</button>
                             <button onclick="testUnlockAll()">Разблокировать всё</button>
-                            <button onclick="testDisable()">Отключить тест</button>
                         </div>
+                        <button class="test-toggle-btn" onclick="testDisable()">Отключить тест-режим</button>
                     </div>
                 </div>
             `;
@@ -1655,7 +1716,9 @@
         function updateUI() {
             const ops = getOperations();
             const limits = getLimits();
-            const hideBalance = getPurchases().includes('hide_balance');
+            const purchases = getPurchases();
+            const disabled = getDisabledFeatures();
+            const isHidden = purchases.includes('hide_balance') && !disabled.includes('hide_balance');
             
             let totalIncome = 0, totalExpense = 0;
             const expensesByCategory = {};
@@ -1673,8 +1736,16 @@
 
             const incomeEl = document.getElementById('total-income');
             const expenseEl = document.getElementById('total-expense');
-            incomeEl.innerText = hideBalance ? '•••• ₽' : totalIncome.toLocaleString('ru-RU') + ' ₽';
-            expenseEl.innerText = hideBalance ? '•••• ₽' : totalExpense.toLocaleString('ru-RU') + ' ₽';
+            
+            // Обработка скрытого баланса
+            const showRealValues = !isHidden || balanceIsRevealed;
+            
+            incomeEl.innerText = showRealValues ? totalIncome.toLocaleString('ru-RU') + ' ₽' : '•••• ₽';
+            expenseEl.innerText = showRealValues ? totalExpense.toLocaleString('ru-RU') + ' ₽' : '•••• ₽';
+            
+            // Добавляем класс для анимации букв, если скрыто
+            incomeEl.classList.toggle('hidden-amount', !showRealValues);
+            expenseEl.classList.toggle('hidden-amount', !showRealValues);
 
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
@@ -1695,7 +1766,7 @@
                     div.innerHTML = `
                         <div class="limit-header">
                             <span>${cat}</span>
-                            <span>${spent.toLocaleString('ru-RU')} / ${limit.toLocaleString('ru-RU')} ₽</span>
+                            <span>${showRealValues ? spent.toLocaleString('ru-RU') + ' / ' + limit.toLocaleString('ru-RU') + ' ₽' : '•••• / •••• ₽'}</span>
                         </div>
                         <div class="limit-sub-header">
                             <span>Потрачено в этом месяце</span>
