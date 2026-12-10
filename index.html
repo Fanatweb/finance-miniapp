@@ -2,40 +2,98 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <!-- viewport-fit=cover критически важен для iPhone с notch/Dynamic Island -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #ffffff);
+            --text-color: var(--tg-theme-text-color, #000000);
+            --hint-color: var(--tg-theme-hint-color, #999999);
+            --button-color: var(--tg-theme-button-color, #2481cc);
+            --button-text-color: var(--tg-theme-button-text-color, #ffffff);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
+        }
         body {
-            /* Отступы сверху и снизу, чтобы контент не прятался за чёлкой и панелью */
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 16px;
             padding-top: env(safe-area-inset-top);
             padding-bottom: env(safe-area-inset-bottom);
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--tg-theme-bg-color, #ffffff);
-            color: var(--tg-theme-text-color, #000000);
-            margin: 0;
-            padding-left: 16px;
-            padding-right: 16px;
         }
-
-        h1 {
-            font-size: 24px;
+        h2 { margin-top: 0; }
+        .input-group { margin-bottom: 16px; }
+        label { display: block; font-size: 14px; color: var(--hint-color); margin-bottom: 4px; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--secondary-bg);
+            background-color: var(--secondary-bg);
+            color: var(--text-color);
+            font-size: 16px;
+            box-sizing: border-box;
         }
+        button {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            background-color: var(--button-color);
+            color: var(--button-text-color);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        button:active { opacity: 0.8; }
+        #message { margin-top: 16px; text-align: center; font-size: 14px; }
     </style>
 </head>
 <body>
-    <h1>Мой трекер</h1>
-    <p id="user-name">Загрузка...</p>
+    <h2>Новая трата</h2>
+
+    <div class="input-group">
+        <label>Сумма</label>
+        <input type="number" id="amount" placeholder="0" inputmode="decimal">
+    </div>
+
+    <div class="input-group">
+        <label>Категория</label>
+        <select id="category">
+            <option value="food">Еда</option>
+            <option value="transport">Транспорт</option>
+            <option value="fun">Развлечения</option>
+            <option value="other">Другое</option>
+        </select>
+    </div>
+
+    <button onclick="saveExpense()">Записать трату</button>
+    <div id="message"></div>
 
     <script>
-                const tg = window.Telegram.WebApp;
-                tg.ready();
-                tg.expand(); // Развернуть на весь экран
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
 
-                const user = tg.initDataUnsafe.user;
-                if (user) {
-                    document.getElementById('user-name').textContent = `Привет, ${user.first_name}!`;
-                }
+        // Пока просто выводим данные в консоль и показываем сообщение
+        // На следующем шаге мы научимся их сохранять
+        function saveExpense() {
+            const amount = document.getElementById('amount').value;
+            const category = document.getElementById('category').value;
+
+            if (!amount || amount <= 0) {
+                document.getElementById('message').innerText = "Введите сумму";
+                return;
+            }
+
+            // Здесь будет логика сохранения
+            console.log("Сохранено:", { amount, category, date: new Date() });
+
+            document.getElementById('message').innerText = `✅ Записано: ${amount} руб. (${category})`;
+            document.getElementById('amount').value = ''; // Очистить поле
+        }
     </script>
 </body>
 </html>
