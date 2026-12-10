@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Подключаем Chart.js для графиков -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
     <style>
         :root {
             --bg-color: var(--tg-theme-bg-color, #ffffff);
@@ -52,7 +55,6 @@
         .btn-primary { background-color: var(--button-color); color: white; }
         .btn-secondary { background-color: var(--secondary-bg); color: var(--text-color); }
 
-        /* Плашка для добавления на другую дату */
         .backdate-banner {
             display: flex; align-items: center; justify-content: center; gap: 8px;
             padding: 12px; margin-bottom: 24px; border-radius: 12px;
@@ -74,7 +76,6 @@
         .delete-btn:active { color: var(--danger-color); }
         .empty-text { color: var(--hint-color); text-align: center; font-size: 14px; padding: 20px 0; }
 
-        /* Лимиты */
         .limits-container { margin-bottom: 24px; }
         .limit-item { background-color: var(--secondary-bg); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
         .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
@@ -83,11 +84,26 @@
         .limit-progress-fill.warning { background-color: var(--warning-color); }
         .limit-progress-fill.danger { background-color: var(--danger-color); }
         
-        /* Статистика */
+        /* --- Стили для статистики и графика --- */
         .back-btn { background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0; }
+        
+        /* Контейнер для графика */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: center;
+        }
+
         .stat-category-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; margin-bottom: 8px; background-color: var(--secondary-bg); border-radius: 12px; cursor: pointer; }
         .stat-category-item:active { opacity: 0.7; }
-        .stat-category-name { font-weight: 600; font-size: 16px; }
+        .stat-category-name { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px;}
+        
+        /* Цветной кружок перед названием категории */
+        .category-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
         .stat-category-amount { font-weight: bold; font-size: 16px; }
         .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: 16px; margin-bottom: 16px; color: white; cursor: pointer; }
         .stat-row.income { background-color: var(--income-color); }
@@ -96,14 +112,12 @@
         .stat-row p { font-size: 14px; opacity: 0.9; }
         .stat-title { font-size: 20px; margin-bottom: 16px; font-weight: bold; }
 
-        /* Настройки */
         .settings-section { background-color: var(--secondary-bg); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
         .settings-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1); font-size: 16px; }
         .settings-item:last-child { border-bottom: none; padding-bottom: 0; }
         .settings-item:first-child { padding-top: 0; }
         .settings-btn { background: none; border: none; color: var(--button-color); font-weight: 600; cursor: pointer; font-size: 15px; }
 
-        /* Меню и модалки */
         .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background-color: var(--bg-color); border-top: 1px solid var(--secondary-bg); padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
         .tab-item { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--hint-color); cursor: pointer; font-weight: 500; }
         .tab-item.active { color: var(--button-color); }
@@ -147,12 +161,10 @@
             <button class="btn btn-expense" onclick="openModal('expense')">- Расход</button>
         </div>
 
-        <!-- Новая плашка для ввода на другую дату -->
         <div class="backdate-banner" onclick="openBackdateModal()">
             <span>📅</span> Добавить на другую дату
         </div>
 
-        <!-- Блок лимитов -->
         <div id="limits-section" style="display: none;">
             <div class="section-title">Мои лимиты</div>
             <div class="limits-container" id="limits-container"></div>
@@ -169,11 +181,21 @@
             <div class="stat-row income" onclick="openStatsCategory('income')"><div><h2>Доходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
             <div class="stat-row expense" onclick="openStatsCategory('expense')"><div><h2>Расходы</h2><p>По категориям</p></div><span style="font-size: 24px;">→</span></div>
         </div>
+        
+        <!-- 2 уровень: Категории + График -->
         <div id="stats-level-2" style="display: none;">
             <button class="back-btn" onclick="goBackToStats1()">← Назад</button>
             <div class="stat-title" id="stats-title-categories">Категории</div>
+            
+            <!-- Блок для графика -->
+            <div class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+            
             <div id="stats-categories-container"></div>
         </div>
+
+        <!-- 3 уровень: Детали -->
         <div id="stats-level-3" style="display: none;">
             <button class="back-btn" onclick="goBackToStats2()">← Назад</button>
             <div class="stat-title" id="stats-title-details">Детали</div>
@@ -205,7 +227,7 @@
         <div class="tab-item" onclick="switchTab('settings', this)">Настройки</div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: Быстрая операция (на сегодня) -->
+    <!-- МОДАЛЬНЫЕ ОКНА (без изменений) -->
     <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2 id="modal-title">Новая операция</h2><button class="close-btn" onclick="closeModal()">×</button></div>
@@ -215,40 +237,21 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: На другую дату -->
     <div class="modal-overlay" id="backdate-modal" onclick="closeBackdateModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2>Добавить на дату</h2><button class="close-btn" onclick="closeBackdateModal()">×</button></div>
-            
-            <div class="input-group">
-                <label>Тип операции</label>
-                <select id="backdate-type" onchange="updateBackdateCategories()">
-                    <option value="expense">Расход</option>
-                    <option value="income">Доход</option>
-                </select>
-            </div>
+            <div class="input-group"><label>Тип операции</label><select id="backdate-type" onchange="updateBackdateCategories()"><option value="expense">Расход</option><option value="income">Доход</option></select></div>
             <div class="input-group"><label>Сумма</label><input type="number" id="backdate-amount" placeholder="0" inputmode="decimal"></div>
             <div class="input-group"><label>Категория</label><select id="backdate-category"></select></div>
             <div class="input-group"><label>Дата и время</label><input type="datetime-local" id="backdate-date"></div>
-            
             <button class="btn btn-primary" onclick="saveBackdateOperation()" style="width: 100%;">Сохранить</button>
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: Лимит -->
     <div class="modal-overlay" id="limit-modal" onclick="closeLimitModalOnOverlay(event)">
         <div class="modal-content">
             <div class="modal-header"><h2>Установить лимит</h2><button class="close-btn" onclick="closeLimitModal()">×</button></div>
-            <div class="input-group">
-                <label>Категория расхода</label>
-                <select id="limit-category">
-                    <option value="Еда">Еда</option>
-                    <option value="Транспорт">Транспорт</option>
-                    <option value="Развлечения">Развлечения</option>
-                    <option value="Жилье">Жилье</option>
-                    <option value="Другое">Другое</option>
-                </select>
-            </div>
+            <div class="input-group"><label>Категория расхода</label><select id="limit-category"><option value="Еда">Еда</option><option value="Транспорт">Транспорт</option><option value="Развлечения">Развлечения</option><option value="Жилье">Жилье</option><option value="Другое">Другое</option></select></div>
             <div class="input-group"><label>Сумма лимита (₽)</label><input type="number" id="limit-amount" placeholder="10000" inputmode="decimal"></div>
             <button class="btn btn-primary" onclick="saveLimit()" style="width: 100%;">Сохранить</button>
         </div>
@@ -269,6 +272,13 @@
         let currentOperationType = 'expense';
         let currentStatsType = null;
         let currentStatsCategory = null;
+        let chartInstance = null; // Переменная для хранения графика
+
+        // Красивая палитра для графика
+        const CHART_COLORS = [
+            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', 
+            '#FF9F40', '#C9CBCF', '#E7E9ED', '#76CF7D', '#F7464A'
+        ];
 
         // --- РАБОТА С ДАННЫМИ ---
         function getOperations() { const data = localStorage.getItem(STORAGE_KEY); return data ? JSON.parse(data) : []; }
@@ -322,14 +332,11 @@
 
         // --- ОПЕРАЦИИ НА ДРУГУЮ ДАТУ ---
         function openBackdateModal() {
-            // Ставим текущую дату по умолчанию в поле (формат YYYY-MM-DDTHH:mm)
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('backdate-date').value = now.toISOString().slice(0, 16);
-            
             document.getElementById('backdate-type').value = 'expense';
             updateBackdateCategories();
-            
             document.getElementById('backdate-amount').value = '';
             document.getElementById('backdate-modal').classList.add('active');
         }
@@ -353,13 +360,7 @@
             if (!amount || amount <= 0 || !dateStr) return;
 
             const ops = getOperations();
-            ops.push({ 
-                id: Date.now(), 
-                type: type, 
-                amount: amount, 
-                category: category, 
-                date: new Date(dateStr).toISOString() // Сохраняем выбранную дату
-            });
+            ops.push({ id: Date.now(), type: type, amount: amount, category: category, date: new Date(dateStr).toISOString() });
             saveOperations(ops);
 
             closeBackdateModal();
@@ -404,33 +405,111 @@
             }
         }
 
-        // --- СТАТИСТИКА ---
+        // --- СТАТИСТИКА И ГРАФИК ---
         function openStatsCategory(type) {
             currentStatsType = type;
             document.getElementById('stats-level-1').style.display = 'none';
             document.getElementById('stats-level-2').style.display = 'block';
             document.getElementById('stats-level-3').style.display = 'none';
+            
             const title = document.getElementById('stats-title-categories');
             title.innerText = type === 'income' ? 'Категории доходов' : 'Категории расходов';
             title.style.color = type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
-            renderCategoryList(type);
+            
+            renderCategoryList(type); // Тут же рендерится и график
         }
 
         function renderCategoryList(type) {
             const ops = getOperations().filter(op => op.type === type);
             const container = document.getElementById('stats-categories-container');
             container.innerHTML = '';
-            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
+            
+            if (ops.length === 0) { 
+                container.innerHTML = '<div class="empty-text">Нет операций</div>'; 
+                if (chartInstance) chartInstance.destroy(); // Уничтожаем старый график
+                return; 
+            }
 
+            // Считаем суммы по категориям
             const categories = {};
             ops.forEach(op => { categories[op.category] = (categories[op.category] || 0) + op.amount; });
 
-            Object.keys(categories).sort().forEach(cat => {
+            const sortedCats = Object.keys(categories).sort((a, b) => categories[b] - categories[a]);
+
+            // 1. Рендер списка с цветными точками
+            sortedCats.forEach((cat, index) => {
                 const div = document.createElement('div');
                 div.className = 'stat-category-item';
                 div.onclick = () => openStatsDetails(cat);
-                div.innerHTML = `<span class="stat-category-name">${cat}</span><span class="stat-category-amount" style="color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">${categories[cat].toLocaleString('ru-RU')} ₽</span>`;
+                
+                // Берем цвет из палитры по кругу
+                const color = CHART_COLORS[index % CHART_COLORS.length];
+                
+                div.innerHTML = `
+                    <span class="stat-category-name">
+                        <span class="category-dot" style="background-color: ${color}"></span>
+                        ${cat}
+                    </span>
+                    <span class="stat-category-amount" style="color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'}">
+                        ${categories[cat].toLocaleString('ru-RU')} ₽
+                    </span>
+                `;
                 container.appendChild(div);
+            });
+
+            // 2. Рендер графика
+            renderChart(sortedCats, categories);
+        }
+
+        function renderChart(labels, dataObj) {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            
+            // Если график уже был, уничтожаем его перед созданием нового
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            // Берем цвета для текущих категорий
+            const bgColors = labels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+            
+            // Определяем цвет текста в зависимости от темы Telegram
+            const textColor = getComputedStyle(document.body).getPropertyValue('--text-color').trim();
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut', // Кольцевая диаграмма (выглядит современнее)
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: labels.map(l => dataObj[l]),
+                        backgroundColor: bgColors,
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%', // Делает кольцо тоньше
+                    plugins: {
+                        legend: {
+                            display: false // Скрываем стандартную легенду, так как у нас есть список снизу
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed.toLocaleString('ru-RU') + ' ₽';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
             });
         }
 
@@ -462,8 +541,21 @@
             });
         }
 
-        function goBackToStats1() { document.getElementById('stats-level-2').style.display = 'none'; document.getElementById('stats-level-3').style.display = 'none'; document.getElementById('stats-level-1').style.display = 'block'; }
-        function goBackToStats2() { document.getElementById('stats-level-3').style.display = 'none'; document.getElementById('stats-level-2').style.display = 'block'; renderCategoryList(currentStatsType); }
+        function goBackToStats1() { 
+            document.getElementById('stats-level-2').style.display = 'none'; 
+            document.getElementById('stats-level-3').style.display = 'none'; 
+            document.getElementById('stats-level-1').style.display = 'block'; 
+            if (chartInstance) {
+                chartInstance.destroy(); // Очищаем график при выходе
+                chartInstance = null;
+            }
+        }
+        
+        function goBackToStats2() { 
+            document.getElementById('stats-level-3').style.display = 'none'; 
+            document.getElementById('stats-level-2').style.display = 'block'; 
+            renderCategoryList(currentStatsType); 
+        }
 
         // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ---
         function updateUI() {
@@ -474,7 +566,6 @@
             let totalExpense = 0;
             const expensesByCategory = {};
             
-            // Сортируем операции по дате (чтобы в "Последних" были именно последние по времени, а не по порядку добавления)
             const sortedOps = [...ops].sort((a, b) => new Date(a.date) - new Date(b.date));
 
             sortedOps.forEach(op => {
@@ -489,7 +580,7 @@
             document.getElementById('total-income').innerText = totalIncome.toLocaleString('ru-RU') + ' ₽';
             document.getElementById('total-expense').innerText = totalExpense.toLocaleString('ru-RU') + ' ₽';
 
-            // Рендер лимитов
+            // Лимиты
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
             
@@ -524,33 +615,7 @@
                 limitsSection.style.display = 'none';
             }
 
-            // Рендер последних 5 операций
+            // Последние 5 операций
             const container = document.getElementById('home-list-container');
             container.innerHTML = '';
-            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Нет операций</div>'; return; }
-
-            // Берем 5 последних по дате
-            const latestOps = sortedOps.reverse().slice(0, 5);
-            
-            latestOps.forEach((item, index) => {
-                const div = document.createElement('div');
-                div.className = 'expense-item';
-                div.style.animationDelay = (index * 0.05) + 's'; 
-                const sign = item.type === 'income' ? '+' : '-';
-                const amountClass = item.type === 'income' ? 'income' : 'expense';
-                div.innerHTML = `
-                    <div class="expense-info">
-                        <span class="expense-category">${item.category}</span>
-                        <span class="expense-amount ${amountClass}">${sign}${item.amount.toLocaleString('ru-RU')} ₽</span>
-                        <span class="expense-time">${formatDateTime(item.date)}</span>
-                    </div>
-                    <button class="delete-btn" onclick="deleteOperation(${item.id})">×</button>
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        updateUI();
-    </script>
-</body>
-</html>
+            if (ops.length === 0) { container.innerHTML = '<div class="empty-text">Н
