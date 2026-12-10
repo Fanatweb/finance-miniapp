@@ -2,9 +2,6 @@ import os
 import random
 import string
 import json
-import hmac
-import hashlib
-from urllib.parse import parse_qsl
 from datetime import datetime
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -12,8 +9,10 @@ from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
+# Импортируем функции из проверенной библиотеки
+from telegram_init_data import validate, parse
+from telegram_init_data.exceptions import SignatureInvalidError, ExpiredError
 
-# Очищаем токен от любых случайных символов по краям
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip().strip('"').strip("'")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
@@ -85,47 +84,27 @@ def get_db():
     finally: 
         conn.close()
 
-# --- ИСПРАВЛЕННАЯ ВАЛИДАЦИЯ (БЕЗ РУЧНОГО UNQUOTE) ---
-def validate_telegram_data(init_data: str, bot_token: str):
-    try:
-        # parse_qsl автоматически декодирует URL-последовательности
-        pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
-        values = dict(pairs)
-        
-        if "hash" not in values:
-            return None
-            
-        received_hash = values.pop("hash")
-        # Исключаем поле signature, которое Telegram добавляет в новых версиях
-        values.pop("signature", None)
-
-        # Формируем строку строго по документации
-        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(values.items()))
-        
-        # Вычисляем хеш
-        secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
-        calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-
-        # Используем безопасное сравнение
-        if hmac.compare_digest(calculated_hash, received_hash):
-            return values
-        else:
-            print("❌ ХЕШ НЕ СОВПАЛ! (Строка проверки не совпала)")
-            return None
-    except Exception as e:
-        print(f"❌ ОШИБКА ВАЛИДАЦИИ: {e}")
-        return None
-
+# --- ВАЛИДАЦИЯ ЧЕРЕЗ БИБЛИОТЕКУ ---
 def get_current_user(authorization: str = Header(None), db=Depends(get_db)):
     if not authorization or not authorization.startswith("Tg "):
         raise HTTPException(status_code=401, detail="Missing auth")
     init_data = authorization[4:]
     
-    parsed_data = validate_telegram_data(init_data, BOT_TOKEN)
-    if not parsed_data:
+    try:
+        # Библиотека сама проверит подпись и срок годности
+        validate(init_data, BOT_TOKEN)
+        parsed = parse(init_data)
+    except ExpiredError:
+        print("❌ ОШИБКА: Данные устарели. Закройте и откройте Mini App заново.")
+        raise HTTPException(status_code=401, detail="Init data expired")
+    except SignatureInvalidError:
+        print("❌ ОШИБКА: Неверная подпись. Проверьте BOT_TOKEN.")
+        raise HTTPException(status_code=401, detail="Invalid signature")
+    except Exception as e:
+        print(f"❌ ОШИБКА ВАЛИДАЦИИ: {str(e)}")
         raise HTTPException(status_code=401, detail="Invalid init data")
-        
-    user_data = json.loads(parsed_data.get("user", "{}"))
+    
+    user_data = parsed.get("user")
     if not user_data: 
         raise HTTPException(status_code=401, detail="No user")
     
