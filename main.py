@@ -6,6 +6,7 @@ import hmac
 import hashlib
 from urllib.parse import parse_qsl
 from datetime import datetime
+from typing import Optional
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import FastAPI, Depends, HTTPException, Header
@@ -36,10 +37,12 @@ class ShopToggle(BaseModel):
     item_id: str
     enable: bool
 
+# --- Инициализация БД ---
 def init_db():
     conn = psycopg2.connect(DATABASE_URL)
     conn.autocommit = True
     cur = conn.cursor()
+    
     cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
             telegram_id BIGINT PRIMARY KEY, username VARCHAR(255), first_name VARCHAR(255),
@@ -79,28 +82,38 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 def get_db():
     conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
-    try: yield conn
-    finally: conn.close()
+    try: 
+        yield conn
+    finally: 
+        conn.close()
 
-# --- РУЧНАЯ ПРОВЕРКА INIT DATA (Вместо библиотеки) ---
+# --- ПРОВЕРКА INIT DATA (Исправленная) ---
 def validate_telegram_data(init_data: str, bot_token: str):
     try:
-        parsed_data = dict(parse_qsl(init_data))
-        if "hash" not in parsed_data: return None
+        parsed_data = dict(parse_qsl(init_data, strict_parsing=True))
+        if "hash" not in parsed_data:
+            return None
         received_hash = parsed_data.pop("hash")
-
-        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
         
-        # Секретный ключ: HMAC-SHA256(bot_token, "WebAppData")
+        data_check_parts = []
+        for key, value in sorted(parsed_data.items()):
+            if key in ["user", "chat", "sender", "receiver"]:
+                try:
+                    obj = json.loads(value)
+                    # Жесткая сериализация без пробелов, как требует Telegram
+                    value = json.dumps(obj, separators=(',', ':'), ensure_ascii=True)
+                except json.JSONDecodeError:
+                    pass
+            data_check_parts.append(f"{key}={value}")
+            
+        data_check_string = "\n".join(data_check_parts)
         secret_key = hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
         calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
 
         if calculated_hash == received_hash:
             return parsed_data
         else:
-            print(f"❌ ОШИБКА ХЕША. Длина BOT_TOKEN: {len(bot_token)} символов.")
-            print(f"Ожидалось: {calculated_hash}")
-            print(f"Получено:  {received_hash}")
+            print(f"❌ ОШИБКА ХЕША. Длина токена: {len(bot_token)}")
             return None
     except Exception as e:
         print(f"❌ ОШИБКА ВАЛИДАЦИИ: {e}")
@@ -116,7 +129,8 @@ def get_current_user(authorization: str = Header(None), db=Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid init data")
         
     user_data = json.loads(parsed_data.get("user", "{}"))
-    if not user_data: raise HTTPException(status_code=401, detail="No user")
+    if not user_data: 
+        raise HTTPException(status_code=401, detail="No user")
     
     telegram_id = user_data["id"]
     cur = db.cursor()
@@ -135,7 +149,11 @@ def get_current_user(authorization: str = Header(None), db=Depends(get_db)):
     return user
 
 # --- Достижения ---
-ACHIEVEMENTS = {'first_op': 10, 'ten_ops': 25, 'fifty_ops': 100, 'first_income': 10, 'first_expense': 10, 'secret_night_owl': 50, 'secret_big_spender': 75}
+ACHIEVEMENTS = {
+    'first_op': 10, 'ten_ops': 25, 'fifty_ops': 100, 
+    'first_income': 10, 'first_expense': 10, 
+    'secret_night_owl': 50, 'secret_big_spender': 75
+}
 
 def check_achievements(db, user):
     telegram_id = user["telegram_id"]
@@ -157,9 +175,13 @@ def check_achievements(db, user):
     coins_earned = 0
     
     checks = {
-        'first_op': stats['totalOps'] >= 1, 'ten_ops': stats['totalOps'] >= 10, 'fifty_ops': stats['totalOps'] >= 50,
-        'first_income': stats['incomeCount'] >= 1, 'first_expense': stats['expenseCount'] >= 1,
-        'secret_night_owl': stats['hasNightOp'], 'secret_big_spender': stats['hasBigExpense']
+        'first_op': stats['totalOps'] >= 1, 
+        'ten_ops': stats['totalOps'] >= 10, 
+        'fifty_ops': stats['totalOps'] >= 50,
+        'first_income': stats['incomeCount'] >= 1, 
+        'first_expense': stats['expenseCount'] >= 1,
+        'secret_night_owl': stats['hasNightOp'], 
+        'secret_big_spender': stats['hasBigExpense']
     }
     
     for ach_id, condition in checks.items():
@@ -169,12 +191,14 @@ def check_achievements(db, user):
             coins_earned += ACHIEVEMENTS[ach_id]
             
     if newly_unlocked:
-        cur.execute("UPDATE users SET unlocked_achievements = %s, coins = coins + %s WHERE telegram_id = %s",
-                    (psycopg2.extras.Json(unlocked), coins_earned, telegram_id))
+        cur.execute(
+            "UPDATE users SET unlocked_achievements = %s, coins = coins + %s WHERE telegram_id = %s",
+            (psycopg2.extras.Json(unlocked), coins_earned, telegram_id)
+        )
         db.commit()
     return newly_unlocked
 
-# --- Эндпоинты ---
+# --- API Эндпоинты ---
 @app.get("/api/me")
 def get_me(user=Depends(get_current_user), db=Depends(get_db)):
     cur = db.cursor()
@@ -192,8 +216,10 @@ def get_operations(user=Depends(get_current_user), db=Depends(get_db)):
 def add_operation(op: OperationCreate, user=Depends(get_current_user), db=Depends(get_db)):
     cur = db.cursor()
     op_date = datetime.fromisoformat(op.date.replace("Z", "+00:00"))
-    cur.execute("INSERT INTO operations (user_id, type, amount, category, operation_date) VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                (user["telegram_id"], op.type, op.amount, op.category, op_date))
+    cur.execute(
+        "INSERT INTO operations (user_id, type, amount, category, operation_date) VALUES (%s, %s, %s, %s, %s) RETURNING id",
+        (user["telegram_id"], op.type, op.amount, op.category, op_date)
+    )
     new_id = cur.fetchone()["id"]
     db.commit()
     newly = check_achievements(db, user)
@@ -208,11 +234,13 @@ def delete_operation(op_id: int, user=Depends(get_current_user), db=Depends(get_
 
 @app.post("/api/referral")
 def apply_referral(data: ReferralApply, user=Depends(get_current_user), db=Depends(get_db)):
-    if user["referred_by"] is not None: raise HTTPException(status_code=400, detail="Вы уже использовали реферальный код")
+    if user["referred_by"] is not None: 
+        raise HTTPException(status_code=400, detail="Вы уже использовали реферальный код")
     cur = db.cursor()
     cur.execute("SELECT * FROM users WHERE referral_code = %s", (data.referral_code.upper(),))
     referrer = cur.fetchone()
-    if not referrer or referrer["telegram_id"] == user["telegram_id"]: raise HTTPException(status_code=400, detail="Неверный код")
+    if not referrer or referrer["telegram_id"] == user["telegram_id"]: 
+        raise HTTPException(status_code=400, detail="Неверный код")
         
     cur.execute("UPDATE users SET coins = coins + 50 WHERE telegram_id = %s", (referrer["telegram_id"],))
     cur.execute("UPDATE users SET coins = coins + 50, referred_by = %s WHERE telegram_id = %s", (referrer["telegram_id"], user["telegram_id"]))
@@ -224,7 +252,8 @@ def apply_promo(data: PromoApply, user=Depends(get_current_user), db=Depends(get
     code = data.promo_code.strip()
     cur = db.cursor()
     cur.execute("SELECT 1 FROM used_promos WHERE user_id = %s AND promo_code = %s", (user["telegram_id"], code))
-    if cur.fetchone(): raise HTTPException(status_code=400, detail="Промокод уже использован")
+    if cur.fetchone(): 
+        raise HTTPException(status_code=400, detail="Промокод уже использован")
         
     if code == 'LeKsDevelopment!1StarWars':
         cur.execute("UPDATE users SET test_mode = TRUE WHERE telegram_id = %s", (user["telegram_id"],))
@@ -235,31 +264,40 @@ def apply_promo(data: PromoApply, user=Depends(get_current_user), db=Depends(get
         cur.execute("INSERT INTO used_promos (user_id, promo_code) VALUES (%s, %s)", (user["telegram_id"], code))
         db.commit()
         return {"status": "ok", "type": "coins"}
-    else: raise HTTPException(status_code=400, detail="Неверный промокод")
+    else: 
+        raise HTTPException(status_code=400, detail="Неверный промокод")
 
 @app.post("/api/shop/buy")
 def buy_item(data: ShopBuy, user=Depends(get_current_user), db=Depends(get_db)):
     prices = {'dark_theme': 50, 'gold_frame': 100, 'hide_balance': 80, 'pro_badge': 200, 'coin_rain': 150}
     price = prices.get(data.item_id)
-    if not price or user["coins"] < price: raise HTTPException(status_code=400, detail="Недостаточно монет")
+    if not price or user["coins"] < price: 
+        raise HTTPException(status_code=400, detail="Недостаточно монет")
         
     purchases = list(user["purchases"])
-    if data.item_id not in purchases: purchases.append(data.item_id)
+    if data.item_id not in purchases: 
+        purchases.append(data.item_id)
         
     cur = db.cursor()
-    cur.execute("UPDATE users SET coins = coins - %s, purchases = %s WHERE telegram_id = %s", 
-                (price, psycopg2.extras.Json(purchases), user["telegram_id"]))
+    cur.execute(
+        "UPDATE users SET coins = coins - %s, purchases = %s WHERE telegram_id = %s", 
+        (price, psycopg2.extras.Json(purchases), user["telegram_id"])
+    )
     db.commit()
     return {"status": "ok"}
 
 @app.post("/api/shop/toggle")
 def toggle_item(data: ShopToggle, user=Depends(get_current_user), db=Depends(get_db)):
     disabled = list(user["disabled_features"])
-    if data.enable and data.item_id in disabled: disabled.remove(data.item_id)
-    elif not data.enable and data.item_id not in disabled: disabled.append(data.item_id)
+    if data.enable and data.item_id in disabled: 
+        disabled.remove(data.item_id)
+    elif not data.enable and data.item_id not in disabled: 
+        disabled.append(data.item_id)
         
     cur = db.cursor()
-    cur.execute("UPDATE users SET disabled_features = %s WHERE telegram_id = %s", 
-                (psycopg2.extras.Json(disabled), user["telegram_id"]))
+    cur.execute(
+        "UPDATE users SET disabled_features = %s WHERE telegram_id = %s", 
+        (psycopg2.extras.Json(disabled), user["telegram_id"])
+    )
     db.commit()
     return {"status": "ok"}
