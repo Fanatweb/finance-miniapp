@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
-# Очищаем токен от случайных пробелов и кавычек по краям
+# Очищаем токен от случайных пробелов и кавычек
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip().strip('"').strip("'")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
@@ -87,25 +87,21 @@ def get_db():
     finally: 
         conn.close()
 
-# --- РУЧНАЯ ПРОВЕРКА INIT DATA (Без библиотек, строго по докам) ---
+# --- ВАЛИДАЦИЯ INIT DATA (С ИСКЛЮЧЕНИЕМ SIGNATURE) ---
 def validate_telegram_data(init_data: str, bot_token: str):
     try:
-        parsed_data = {}
-        for chunk in init_data.split('&'):
-            if '=' in chunk:
-                key, val = chunk.split('=', 1)
-                # Раскодируем URL-последовательности (например, %7B в {)
-                import urllib.parse
-                parsed_data[key] = urllib.parse.unquote(val)
-                
+        parsed_data = dict(parse_qsl(init_data))
         if "hash" not in parsed_data:
             return None
             
         received_hash = parsed_data.pop("hash")
-        
+        # Исключаем поле signature, которое Telegram добавляет в новых версиях
+        parsed_data.pop("signature", None)
+
         # Формируем строку строго по документации
         data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
         
+        # Вычисляем хеш
         secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
         calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
 
@@ -113,8 +109,7 @@ def validate_telegram_data(init_data: str, bot_token: str):
             return parsed_data
         else:
             print("❌ ХЕШ НЕ СОВПАЛ!")
-            print(f"Длина токена: {len(bot_token)}")
-            print(f"Строка проверки: {data_check_string[:100]}...")
+            print(f"Строка проверки: {data_check_string[:150]}...")
             return None
     except Exception as e:
         print(f"❌ ОШИБКА ВАЛИДАЦИИ: {e}")
