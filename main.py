@@ -327,7 +327,6 @@ def toggle_item(data: ShopToggle, user=Depends(get_current_user), db=Depends(get
     return {"status": "ok"}
 
 
-# --- ЦЕЛИ НАКОПЛЕНИЯ ---
 @app.get("/api/goals")
 def get_goals(user=Depends(get_current_user), db=Depends(get_db)):
     cur = db.cursor()
