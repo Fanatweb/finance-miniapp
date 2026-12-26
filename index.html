@@ -197,38 +197,85 @@
         <div id="goals-list"></div>
 
         <div style="margin-top:28px;">
-            <h3 style="font-size:16px; margin-bottom:12px;">Калькулятор инвестиций 🧮</h3>
-            <div class="item-row" style="flex-direction:column; align-items:stretch; gap:12px; padding:16px;">
-                <div class="input-group" style="margin:0;">
-                    <label>Стартовый капитал (₽)</label>
-                    <input type="number" id="calc-start" value="0" inputmode="decimal" oninput="calcInvest()">
-                </div>
-                <div class="input-group" style="margin:0;">
-                    <label>Ежемесячное пополнение (₽)</label>
-                    <input type="number" id="calc-monthly" value="10000" inputmode="decimal" oninput="calcInvest()">
-                </div>
-                <div class="input-group" style="margin:0;">
-                    <label>Годовая ставка (%)</label>
-                    <input type="number" id="calc-rate" value="10" step="0.1" inputmode="decimal" oninput="calcInvest()">
-                </div>
-                <div class="input-group" style="margin:0;">
-                    <label>Срок (лет)</label>
-                    <input type="number" id="calc-years" value="5" inputmode="decimal" oninput="calcInvest()">
-                </div>
-
-                <div style="background:var(--bg-color); padding:16px; border-radius:12px; margin-top:8px;">
-                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                        <span style="color:var(--hint-color);">Итог:</span>
-                        <span id="calc-result" style="font-weight:bold; font-size:18px; color:var(--income-color);">0 ₽</span>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                <h3 style="font-size:18px;">Калькулятор инвестиций</h3>
+                <span style="font-size:11px; padding:4px 10px; border-radius:20px; background:rgba(52,199,89,0.15); color:var(--income-color); font-weight:600;">Сложный %</span>
+            </div>
+            
+            <div style="background: linear-gradient(135deg, rgba(36,129,204,0.08) 0%, rgba(52,199,89,0.08) 100%); border-radius:20px; padding:20px;">
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div>
+                        <label style="display:block; font-size:11px; color:var(--hint-color); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; margin-left:0;">Старт</label>
+                        <div style="position:relative;">
+                            <input type="number" id="calc-start" value="0" inputmode="decimal" oninput="calcInvest()" 
+                                style="width:100%; padding:12px 28px 12px 12px; border-radius:12px; border:none; background:var(--bg-color); color:var(--text-color); font-size:15px; font-weight:600; outline:none;">
+                            <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--hint-color); font-size:13px; pointer-events:none;">₽</span>
+                        </div>
                     </div>
-                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                        <span style="color:var(--hint-color);">Вложено:</span>
-                        <span id="calc-invested" style="font-weight:600;">0 ₽</span>
+                    <div>
+                        <label style="display:block; font-size:11px; color:var(--hint-color); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; margin-left:0;">В месяц</label>
+                        <div style="position:relative;">
+                            <input type="number" id="calc-monthly" value="10000" inputmode="decimal" oninput="calcInvest()"
+                                style="width:100%; padding:12px 28px 12px 12px; border-radius:12px; border:none; background:var(--bg-color); color:var(--text-color); font-size:15px; font-weight:600; outline:none;">
+                            <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--hint-color); font-size:13px; pointer-events:none;">₽</span>
+                        </div>
                     </div>
-                    <div style="display:flex; justify-content:space-between;">
-                        <span style="color:var(--hint-color);">Прибыль:</span>
-                        <span id="calc-profit" style="font-weight:600; color:var(--income-color);">0 ₽</span>
+                </div>
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+                    <div>
+                        <label style="display:block; font-size:11px; color:var(--hint-color); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; margin-left:0;">Ставка</label>
+                        <div style="position:relative;">
+                            <input type="number" id="calc-rate" value="10" step="0.1" inputmode="decimal" oninput="calcInvest()"
+                                style="width:100%; padding:12px 28px 12px 12px; border-radius:12px; border:none; background:var(--bg-color); color:var(--text-color); font-size:15px; font-weight:600; outline:none;">
+                            <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--hint-color); font-size:13px; pointer-events:none;">%</span>
+                        </div>
                     </div>
+                    <div>
+                        <label style="display:block; font-size:11px; color:var(--hint-color); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; margin-left:0;">Срок</label>
+                        <div style="position:relative;">
+                            <input type="number" id="calc-years" value="5" min="1" max="50" inputmode="decimal" oninput="calcInvest()"
+                                style="width:100%; padding:12px 40px 12px 12px; border-radius:12px; border:none; background:var(--bg-color); color:var(--text-color); font-size:15px; font-weight:600; outline:none;">
+                            <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--hint-color); font-size:13px; pointer-events:none;">лет</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display:flex; gap:6px; margin-bottom:16px;">
+                    <button onclick="setCalcYears(3)" style="flex:1; padding:8px 4px; border-radius:10px; border:1px solid var(--secondary-bg); background:var(--bg-color); color:var(--text-color); font-size:12px; font-weight:600; cursor:pointer;">3г</button>
+                    <button onclick="setCalcYears(5)" style="flex:1; padding:8px 4px; border-radius:10px; border:1px solid var(--secondary-bg); background:var(--bg-color); color:var(--text-color); font-size:12px; font-weight:600; cursor:pointer;">5л</button>
+                    <button onclick="setCalcYears(10)" style="flex:1; padding:8px 4px; border-radius:10px; border:1px solid var(--secondary-bg); background:var(--bg-color); color:var(--text-color); font-size:12px; font-weight:600; cursor:pointer;">10л</button>
+                    <button onclick="setCalcYears(20)" style="flex:1; padding:8px 4px; border-radius:10px; border:1px solid var(--secondary-bg); background:var(--bg-color); color:var(--text-color); font-size:12px; font-weight:600; cursor:pointer;">20л</button>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #34c759 0%, #2481cc 100%); border-radius:16px; padding:20px; margin-bottom:14px; color:white; text-align:center; box-shadow: 0 8px 24px rgba(52,199,89,0.25);">
+                    <div style="font-size:11px; opacity:0.85; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Итог через срок</div>
+                    <div id="calc-result" style="font-size:32px; font-weight:800; margin-bottom:8px; letter-spacing:-0.5px;">0 ₽</div>
+                    <div id="calc-profit-badge" style="display:inline-block; padding:4px 12px; border-radius:20px; background:rgba(255,255,255,0.22); font-size:12px; font-weight:700;">+0%</div>
+                </div>
+                
+                <div style="display:flex; gap:12px; margin-bottom:16px;">
+                    <div style="flex:1; background:var(--bg-color); padding:14px; border-radius:12px;">
+                        <div style="font-size:10px; color:var(--hint-color); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">Вложено</div>
+                        <div id="calc-invested" style="font-size:16px; font-weight:700; color:#2481cc;">0 ₽</div>
+                    </div>
+                    <div style="flex:1; background:var(--bg-color); padding:14px; border-radius:12px;">
+                        <div style="font-size:10px; color:var(--hint-color); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">Прибыль</div>
+                        <div id="calc-profit" style="font-size:16px; font-weight:700; color:var(--income-color);">0 ₽</div>
+                    </div>
+                </div>
+                
+                <div style="position:relative; height:220px;">
+                    <canvas id="calcChart"></canvas>
+                </div>
+                <div style="display:flex; justify-content:center; gap:16px; margin-top:10px; font-size:11px; color:var(--hint-color);">
+                    <span style="display:flex; align-items:center; gap:5px;">
+                        <span style="width:10px; height:10px; border-radius:3px; background:#2481cc;"></span>Вложено
+                    </span>
+                    <span style="display:flex; align-items:center; gap:5px;">
+                        <span style="width:10px; height:10px; border-radius:3px; background:#34c759;"></span>Прибыль
+                    </span>
                 </div>
             </div>
         </div>
@@ -398,6 +445,8 @@
         let currentStatsPeriod = 'all';
         let chartInstance = null;
         let editingGoalId = null;
+        let calcChartInstance = null;
+        let calcAnimatedValues = { result: 0, invested: 0, profit: 0 };
 
         if (!localStorage.getItem(K_FIRST_LAUNCH)) {
             localStorage.setItem(K_FIRST_LAUNCH, new Date().toISOString());
@@ -797,11 +846,30 @@
         }
 
         // --- КАЛЬКУЛЯТОР СЛОЖНОГО ПРОЦЕНТА ---
+        function setCalcYears(y) {
+            haptic();
+            document.getElementById('calc-years').value = y;
+            calcInvest();
+        }
+
+        function animateNumber(el, from, to, suffix = ' ₽') {
+            const start = performance.now();
+            const duration = 450;
+            const update = (now) => {
+                const t = Math.min(1, (now - start) / duration);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const val = from + (to - from) * eased;
+                el.innerText = Math.round(val).toLocaleString('ru-RU') + suffix;
+                if (t < 1) requestAnimationFrame(update);
+            };
+            requestAnimationFrame(update);
+        }
+
         function calcInvest() {
             const start = parseFloat(document.getElementById('calc-start').value) || 0;
             const monthly = parseFloat(document.getElementById('calc-monthly').value) || 0;
             const rate = parseFloat(document.getElementById('calc-rate').value) || 0;
-            const years = parseFloat(document.getElementById('calc-years').value) || 0;
+            const years = Math.max(0, parseFloat(document.getElementById('calc-years').value) || 0);
 
             const n = Math.round(years * 12);
             const r = rate / 100 / 12;
@@ -815,10 +883,125 @@
             }
             const invested = start + monthly * n;
             const profit = final - invested;
+            const profitPercent = invested > 0 ? (profit / invested) * 100 : 0;
 
-            document.getElementById('calc-result').innerText = Math.round(final).toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('calc-invested').innerText = Math.round(invested).toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('calc-profit').innerText = (profit >= 0 ? '+' : '') + Math.round(profit).toLocaleString('ru-RU') + ' ₽';
+            animateNumber(document.getElementById('calc-result'), calcAnimatedValues.result, final);
+            animateNumber(document.getElementById('calc-invested'), calcAnimatedValues.invested, invested);
+            animateNumber(document.getElementById('calc-profit'), calcAnimatedValues.profit, profit);
+            calcAnimatedValues = { result: final, invested, profit };
+
+            document.getElementById('calc-profit-badge').innerText =
+                (profit >= 0 ? '+' : '') + profitPercent.toFixed(1) + '%';
+
+            const points = Math.max(1, Math.min(50, Math.ceil(years)));
+            const labels = [];
+            const investedSeries = [];
+            const totalSeries = [];
+            for (let y = 0; y <= points; y++) {
+                labels.push(y === 0 ? '0' : y + 'г');
+                const m = y * 12;
+                let total;
+                if (r === 0) total = start + monthly * m;
+                else {
+                    const c = Math.pow(1 + r, m);
+                    total = start * c + monthly * (c - 1) / r;
+                }
+                investedSeries.push(Math.round(start + monthly * m));
+                totalSeries.push(Math.round(total));
+            }
+            if (years > 0 && Math.abs(years - points) > 0.01) {
+                labels.push(years.toFixed(1) + 'г');
+                investedSeries.push(Math.round(invested));
+                totalSeries.push(Math.round(final));
+            }
+
+            const canvas = document.getElementById('calcChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            const gradInvested = ctx.createLinearGradient(0, 0, 0, 220);
+            gradInvested.addColorStop(0, 'rgba(36, 129, 204, 0.4)');
+            gradInvested.addColorStop(1, 'rgba(36, 129, 204, 0.02)');
+
+            const gradTotal = ctx.createLinearGradient(0, 0, 0, 220);
+            gradTotal.addColorStop(0, 'rgba(52, 199, 89, 0.45)');
+            gradTotal.addColorStop(1, 'rgba(52, 199, 89, 0.02)');
+
+            if (calcChartInstance) calcChartInstance.destroy();
+            calcChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Итог',
+                            data: totalSeries,
+                            borderColor: '#34c759',
+                            backgroundColor: gradTotal,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#34c759',
+                            pointHoverBorderColor: '#fff',
+                            pointHoverBorderWidth: 2,
+                        },
+                        {
+                            label: 'Вложено',
+                            data: investedSeries,
+                            borderColor: '#2481cc',
+                            backgroundColor: gradInvested,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#2481cc',
+                            pointHoverBorderColor: '#fff',
+                            pointHoverBorderWidth: 2,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 600, easing: 'easeOutCubic' },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.88)',
+                            padding: 10,
+                            cornerRadius: 10,
+                            titleFont: { size: 12, weight: '600' },
+                            bodyFont: { size: 12 },
+                            displayColors: true,
+                            callbacks: {
+                                label: (c) => `${c.dataset.label}: ${Math.round(c.parsed.y).toLocaleString('ru-RU')} ₽`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#8e8e93', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }
+                        },
+                        y: {
+                            grid: { color: 'rgba(142,142,147,0.15)', drawBorder: false },
+                            ticks: {
+                                color: '#8e8e93',
+                                font: { size: 10 },
+                                callback: (v) => {
+                                    if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.0', '') + 'М';
+                                    if (v >= 1000) return Math.round(v / 1000) + 'к';
+                                    return v;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
         }
 
         // --- ДЕЙСТВИЯ ---
