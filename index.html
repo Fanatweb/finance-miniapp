@@ -52,6 +52,7 @@
         .banner:active { transform: scale(0.98); }
         .bg-achieve { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
         .bg-shop { background: linear-gradient(135deg, #ffd700 0%, #ff9500 100%); color: #000; }
+        .bg-goals { background: linear-gradient(135deg, #34c759 0%, #2481cc 100%); }
         
         .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background: var(--bg-color); border-top: 1px solid var(--secondary-bg); padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
         .tab-item { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--hint-color); cursor: pointer; }
@@ -78,7 +79,6 @@
         .gold-frame { font-size: 10px; background: gold; color: black; padding: 2px 6px; border-radius: 10px; margin-left: 6px; }
         .pro-badge { font-size: 10px; background: #764ba2; color: white; padding: 2px 6px; border-radius: 10px; margin-left: 6px; }
 
-        /* Стили для статистики */
         .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: 16px; margin-bottom: 16px; color: white; cursor: pointer; }
         .stat-row.income { background-color: var(--income-color); }
         .stat-row.expense { background-color: var(--expense-color); }
@@ -91,12 +91,10 @@
         .category-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
         .back-btn { background: none; border: none; color: var(--button-color); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer; margin-bottom: 16px; padding: 0; }
         
-        /* Фильтр статистики */
         .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
         .filter-btn { padding: 8px 16px; border-radius: 20px; border: 1px solid var(--secondary-bg); background: transparent; color: var(--text-color); font-size: 14px; cursor: pointer; white-space: nowrap; }
         .filter-btn.active { background: var(--button-color); color: white; border-color: var(--button-color); }
 
-        /* Лимиты */
         .limit-item { background: var(--secondary-bg); padding: 12px; border-radius: 12px; margin-bottom: 8px; position: relative; cursor: pointer; transition: transform 0.1s; }
         .limit-item:active { transform: scale(0.98); }
         .limit-header { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
@@ -138,6 +136,10 @@
         <div class="banner bg-shop" onclick="switchTab('shop')">
             <span>🛒 Магазин</span>
             <span id="coins-home">0 🪙</span>
+        </div>
+        <div class="banner bg-goals" onclick="switchTab('goals')">
+            <span>🎯 Цели и калькулятор</span>
+            <span id="goals-home-count">0</span>
         </div>
         
         <div id="limits-section" style="display: none; margin-top: 24px;">
@@ -186,6 +188,52 @@
         </div>
     </div>
 
+    <!-- ЦЕЛИ И КАЛЬКУЛЯТОР -->
+    <div id="screen-goals" class="screen">
+        <div class="header"><h1>Цели 🎯</h1><p>Накопления и калькулятор инвестиций</p></div>
+
+        <button class="btn btn-primary" style="width:100%; margin-bottom:16px;" onclick="openGoalModal()">+ Новая цель</button>
+
+        <div id="goals-list"></div>
+
+        <div style="margin-top:28px;">
+            <h3 style="font-size:16px; margin-bottom:12px;">Калькулятор инвестиций 🧮</h3>
+            <div class="item-row" style="flex-direction:column; align-items:stretch; gap:12px; padding:16px;">
+                <div class="input-group" style="margin:0;">
+                    <label>Стартовый капитал (₽)</label>
+                    <input type="number" id="calc-start" value="0" inputmode="decimal" oninput="calcInvest()">
+                </div>
+                <div class="input-group" style="margin:0;">
+                    <label>Ежемесячное пополнение (₽)</label>
+                    <input type="number" id="calc-monthly" value="10000" inputmode="decimal" oninput="calcInvest()">
+                </div>
+                <div class="input-group" style="margin:0;">
+                    <label>Годовая ставка (%)</label>
+                    <input type="number" id="calc-rate" value="10" step="0.1" inputmode="decimal" oninput="calcInvest()">
+                </div>
+                <div class="input-group" style="margin:0;">
+                    <label>Срок (лет)</label>
+                    <input type="number" id="calc-years" value="5" inputmode="decimal" oninput="calcInvest()">
+                </div>
+
+                <div style="background:var(--bg-color); padding:16px; border-radius:12px; margin-top:8px;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                        <span style="color:var(--hint-color);">Итог:</span>
+                        <span id="calc-result" style="font-weight:bold; font-size:18px; color:var(--income-color);">0 ₽</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                        <span style="color:var(--hint-color);">Вложено:</span>
+                        <span id="calc-invested" style="font-weight:600;">0 ₽</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--hint-color);">Прибыль:</span>
+                        <span id="calc-profit" style="font-weight:600; color:var(--income-color);">0 ₽</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- НАСТРОЙКИ -->
     <div id="screen-settings" class="screen">
         <div class="header"><h1>Настройки ⚙️</h1></div>
@@ -222,52 +270,6 @@
         <div id="achieve-list"></div>
     </div>
 
-    <!-- ЦЕЛИ И КАЛЬКУЛЯТОР -->
-    <div id="screen-goals" class="screen">
-        <div class="header"><h1>Цели 🎯</h1><p>Накопления и калькулятор инвестиций</p></div>
-    
-        <button class="btn btn-primary" style="width:100%; margin-bottom:16px;" onclick="openGoalModal()">+ Новая цель</button>
-    
-        <div id="goals-list"></div>
-    
-        <div style="margin-top:28px;">
-            <h3 style="font-size:16px; margin-bottom:12px;">Калькулятор инвестиций 🧮</h3>
-            <div class="item-row" style="flex-direction:column; align-items:stretch; gap:12px; padding:16px;">
-                <div class="input-group" style="margin:0;">
-                    <label>Стартовый капитал (₽)</label>
-                    <input type="number" id="calc-start" value="0" inputmode="decimal" oninput="calcInvest()">
-                </div>
-                <div class="input-group" style="margin:0;">
-                    <label>Ежемесячное пополнение (₽)</label>
-                    <input type="number" id="calc-monthly" value="10000" inputmode="decimal" oninput="calcInvest()">
-                </div>
-                <div class="input-group" style="margin:0;">
-                    <label>Годовая ставка (%)</label>
-                    <input type="number" id="calc-rate" value="10" step="0.1" inputmode="decimal" oninput="calcInvest()">
-                </div>
-                <div class="input-group" style="margin:0;">
-                    <label>Срок (лет)</label>
-                    <input type="number" id="calc-years" value="5" inputmode="decimal" oninput="calcInvest()">
-                </div>
-    
-                <div style="background:var(--bg-color); padding:16px; border-radius:12px; margin-top:8px;">
-                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                        <span style="color:var(--hint-color);">Итог:</span>
-                        <span id="calc-result" style="font-weight:bold; font-size:18px; color:var(--income-color);">0 ₽</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                        <span style="color:var(--hint-color);">Вложено:</span>
-                        <span id="calc-invested" style="font-weight:600;">0 ₽</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between;">
-                        <span style="color:var(--hint-color);">Прибыль:</span>
-                        <span id="calc-profit" style="font-weight:600; color:var(--income-color);">0 ₽</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
     <!-- МЕНЮ -->
     <div class="tab-bar">
         <div class="tab-item active" data-tab="home" onclick="switchTab('home', this)">Главная</div>
@@ -303,6 +305,26 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="modal-goal" onclick="closeModal('modal-goal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 id="goal-modal-title" style="margin-bottom:16px;">Новая цель</h2>
+            <div class="input-group"><label>Название</label><input type="text" id="goal-title" placeholder="Отпуск"></div>
+            <div class="input-group"><label>Целевая сумма (₽)</label><input type="number" id="goal-target" placeholder="100000" inputmode="decimal"></div>
+            <div class="input-group"><label>Уже накоплено (₽)</label><input type="number" id="goal-current" placeholder="0" inputmode="decimal"></div>
+            <div class="input-group"><label>Дедлайн (опционально)</label><input type="date" id="goal-deadline"></div>
+            <button class="btn btn-primary" onclick="saveGoal()" style="width:100%;">Сохранить</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-to-goal" onclick="closeModal('modal-add-to-goal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 style="margin-bottom:16px;">Пополнить цель</h2>
+            <div class="input-group"><label>Сумма (₽)</label><input type="number" id="add-goal-amount" placeholder="1000" inputmode="decimal"></div>
+            <input type="hidden" id="add-goal-id">
+            <button class="btn btn-primary" onclick="addToGoal()" style="width:100%;">Добавить</button>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="modal-confirm" onclick="closeModal('modal-confirm')" style="align-items: center; justify-content: center;">
         <div class="modal-content" style="border-radius: 20px; margin: 20px; padding: 24px; text-align: center; animation: zoomIn 0.2s ease-out; width: calc(100% - 40px); max-width: 350px;">
             <h2 style="margin-bottom: 12px; font-size: 20px;">Вы уверены?</h2>
@@ -318,7 +340,6 @@
         const tg = window.Telegram.WebApp;
         tg.ready(); tg.expand();
         
-        // Включаем тактильный отклик (вибрацию) при кликах
         function haptic() {
             if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
         }
@@ -330,6 +351,7 @@
         // --- КЛЮЧИ ---
         const K_OPS = 'finance_operations';
         const K_LIMITS = 'finance_limits';
+        const K_GOALS = 'finance_goals';
         const K_COINS = 'account_coins';
         const K_ACHIEVEMENTS = 'account_achievements';
         const K_PURCHASES = 'account_purchases';
@@ -375,8 +397,8 @@
         let currentStatsType = null;
         let currentStatsPeriod = 'all';
         let chartInstance = null;
+        let editingGoalId = null;
 
-        // --- ИНИЦИАЛИЗАЦИЯ ---
         if (!localStorage.getItem(K_FIRST_LAUNCH)) {
             localStorage.setItem(K_FIRST_LAUNCH, new Date().toISOString());
         }
@@ -386,6 +408,8 @@
         function saveOps(ops) { localStorage.setItem(K_OPS, JSON.stringify(ops)); }
         function getLimits() { return JSON.parse(localStorage.getItem(K_LIMITS) || '{}'); }
         function saveLimits(l) { localStorage.setItem(K_LIMITS, JSON.stringify(l)); }
+        function getGoals() { return JSON.parse(localStorage.getItem(K_GOALS) || '[]'); }
+        function saveGoals(g) { localStorage.setItem(K_GOALS, JSON.stringify(g)); }
         function getCoins() { return parseInt(localStorage.getItem(K_COINS) || '0', 10); }
         function saveCoins(c) { localStorage.setItem(K_COINS, c.toString()); }
         function getAch() { return JSON.parse(localStorage.getItem(K_ACHIEVEMENTS) || '[]'); }
@@ -429,7 +453,6 @@
             if (purchases.includes('pro_badge') && !disabled.includes('pro_badge')) badges += '<span class="pro-badge">PRO</span>';
             document.getElementById('user-badges').innerHTML = badges;
 
-            // Баланс
             let inc = 0, exp = 0;
             ops.forEach(o => {
                 if (o.type === 'income') inc += o.amount;
@@ -444,7 +467,6 @@
             document.getElementById('coins-shop').innerText = getCoins();
             document.body.classList.toggle('dark-theme', purchases.includes('dark_theme') && !disabled.includes('dark_theme'));
 
-            // Операции
             if (ops.length === 0) {
                 document.getElementById('home-ops').innerHTML = `<div class="empty-state"><span>📭</span>Пока нет операций.<br>Добавьте первый доход или расход!</div>`;
             } else {
@@ -462,7 +484,6 @@
                 `).join('');
             }
 
-            // Лимиты на главной
             const limits = getLimits();
             const limitsSection = document.getElementById('limits-section');
             const limitsContainer = document.getElementById('limits-container');
@@ -501,7 +522,6 @@
                 limitsSection.style.display = 'none';
             }
 
-            // Достижения
             const ach = getAch();
             document.getElementById('achieve-count').innerText = `${ach.length} / ${ACHIEVEMENTS.length}`;
             document.getElementById('achieve-list').innerHTML = ACHIEVEMENTS.map(a => {
@@ -520,7 +540,6 @@
                 `;
             }).join('');
 
-            // Магазин
             document.getElementById('shop-list').innerHTML = SHOP_ITEMS.map(item => {
                 const owned = purchases.includes(item.id);
                 const dis = disabled.includes(item.id);
@@ -537,7 +556,7 @@
 
             renderTestPanel();
             checkAchievements();
-            updateCoinsDisplay();
+            renderGoals();
         }
 
         // --- СТАТИСТИКА ---
@@ -661,6 +680,147 @@
             renderCategoryList(currentStatsType); 
         }
 
+        // --- ЦЕЛИ НАКОПЛЕНИЯ ---
+        function renderGoals() {
+            const goals = getGoals();
+            const container = document.getElementById('goals-list');
+            const counter = document.getElementById('goals-home-count');
+            if (counter) counter.innerText = goals.length;
+
+            if (goals.length === 0) {
+                container.innerHTML = `<div class="empty-state"><span>🎯</span>Пока нет целей.<br>Создайте первую!</div>`;
+                return;
+            }
+
+            container.innerHTML = goals.map(g => {
+                const percent = Math.min(100, (g.current / g.target) * 100);
+                const remaining = Math.max(0, g.target - g.current);
+                let deadlineInfo = '';
+                if (g.deadline) {
+                    const days = Math.ceil((new Date(g.deadline) - new Date()) / 86400000);
+                    if (days > 0 && remaining > 0) {
+                        const months = Math.max(1, Math.ceil(days / 30));
+                        const monthly = Math.ceil(remaining / months);
+                        deadlineInfo = `<div style="font-size:11px; color:var(--hint-color); margin-top:6px;">⏳ Осталось ${days} дн. • нужно ~${monthly.toLocaleString('ru-RU')} ₽/мес</div>`;
+                    } else if (days <= 0 && remaining > 0) {
+                        deadlineInfo = `<div style="font-size:11px; color:var(--expense-color); margin-top:6px;">⚠️ Срок истёк, не хватает ${remaining.toLocaleString('ru-RU')} ₽</div>`;
+                    } else if (remaining === 0) {
+                        deadlineInfo = `<div style="font-size:11px; color:var(--income-color); margin-top:6px;">✅ Цель достигнута!</div>`;
+                    }
+                }
+                return `
+                    <div class="limit-item" style="cursor:default; padding:14px;">
+                        <div class="limit-header" style="margin-bottom:12px;">
+                            <span style="font-size:16px;">${g.title}</span>
+                            <span style="font-size:12px; color:var(--hint-color);">${g.current.toLocaleString('ru-RU')} / ${g.target.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="limit-progress-bg" style="height:8px;">
+                            <div class="limit-progress-fill" style="width:${percent}%; background:${percent >= 100 ? 'var(--income-color)' : 'var(--button-color)'}"></div>
+                        </div>
+                        ${deadlineInfo}
+                        <div style="display:flex; gap:8px; margin-top:12px;">
+                            <button class="shop-btn" style="flex:1;" onclick="openAddToGoal(${g.id})">+ Пополнить</button>
+                            <button class="shop-btn disabled-feature" onclick="openGoalModal(${g.id})">✏️</button>
+                            <button class="shop-btn disabled-feature" onclick="deleteGoal(${g.id})">×</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openGoalModal(id) {
+            haptic();
+            editingGoalId = id || null;
+            if (id) {
+                const goal = getGoals().find(g => g.id === id);
+                if (!goal) return;
+                document.getElementById('goal-modal-title').innerText = 'Редактировать цель';
+                document.getElementById('goal-title').value = goal.title;
+                document.getElementById('goal-target').value = goal.target;
+                document.getElementById('goal-current').value = goal.current;
+                document.getElementById('goal-deadline').value = goal.deadline || '';
+            } else {
+                document.getElementById('goal-modal-title').innerText = 'Новая цель';
+                document.getElementById('goal-title').value = '';
+                document.getElementById('goal-target').value = '';
+                document.getElementById('goal-current').value = '';
+                document.getElementById('goal-deadline').value = '';
+            }
+            document.getElementById('modal-goal').classList.add('active');
+        }
+
+        function saveGoal() {
+            haptic();
+            const title = document.getElementById('goal-title').value.trim();
+            const target = parseFloat(document.getElementById('goal-target').value);
+            const current = parseFloat(document.getElementById('goal-current').value) || 0;
+            const deadline = document.getElementById('goal-deadline').value || null;
+
+            if (!title || !target || target <= 0) return alert('Введите название и сумму');
+
+            let goals = getGoals();
+            if (editingGoalId) {
+                goals = goals.map(g => g.id === editingGoalId ? {...g, title, target, current, deadline} : g);
+            } else {
+                goals.push({ id: Date.now(), title, target, current, deadline, createdAt: new Date().toISOString() });
+            }
+            saveGoals(goals);
+            closeModal('modal-goal');
+            renderGoals();
+        }
+
+        function deleteGoal(id) {
+            haptic();
+            showConfirm('Удалить цель?', () => {
+                saveGoals(getGoals().filter(g => g.id !== id));
+                renderGoals();
+            });
+        }
+
+        function openAddToGoal(id) {
+            haptic();
+            document.getElementById('add-goal-id').value = id;
+            document.getElementById('add-goal-amount').value = '';
+            document.getElementById('modal-add-to-goal').classList.add('active');
+        }
+
+        function addToGoal() {
+            haptic();
+            const id = parseInt(document.getElementById('add-goal-id').value);
+            const amount = parseFloat(document.getElementById('add-goal-amount').value);
+            if (!amount || amount <= 0) return;
+
+            const goals = getGoals().map(g => g.id === id ? {...g, current: g.current + amount} : g);
+            saveGoals(goals);
+            closeModal('modal-add-to-goal');
+            renderGoals();
+        }
+
+        // --- КАЛЬКУЛЯТОР СЛОЖНОГО ПРОЦЕНТА ---
+        function calcInvest() {
+            const start = parseFloat(document.getElementById('calc-start').value) || 0;
+            const monthly = parseFloat(document.getElementById('calc-monthly').value) || 0;
+            const rate = parseFloat(document.getElementById('calc-rate').value) || 0;
+            const years = parseFloat(document.getElementById('calc-years').value) || 0;
+
+            const n = Math.round(years * 12);
+            const r = rate / 100 / 12;
+
+            let final;
+            if (r === 0) {
+                final = start + monthly * n;
+            } else {
+                const compound = Math.pow(1 + r, n);
+                final = start * compound + monthly * (compound - 1) / r;
+            }
+            const invested = start + monthly * n;
+            const profit = final - invested;
+
+            document.getElementById('calc-result').innerText = Math.round(final).toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('calc-invested').innerText = Math.round(invested).toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('calc-profit').innerText = (profit >= 0 ? '+' : '') + Math.round(profit).toLocaleString('ru-RU') + ' ₽';
+        }
+
         // --- ДЕЙСТВИЯ ---
         function switchTab(tab, el) {
             haptic();
@@ -669,6 +829,7 @@
             document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
             if(el) el.classList.add('active');
             if (tab === 'stats') goBackToStats1();
+            if (tab === 'goals') { renderGoals(); calcInvest(); }
         }
 
         function toggleBalanceVisibility() {
@@ -684,7 +845,6 @@
             document.getElementById('op-title').innerText = type === 'income' ? 'Новый доход' : 'Новый расход';
             document.getElementById('op-amount').value = '';
             
-            // Устанавливаем текущую дату по умолчанию
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('op-date').value = now.toISOString().slice(0, 16);
@@ -775,7 +935,11 @@
 
         // --- МОДАЛКИ И ПРОМОКОДЫ ---
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-        function openModal(id) { haptic(); document.getElementById(id).classList.add('active'); }
+        function openModal(id) {
+            haptic();
+            if (id === 'modal-limit') openLimitModal();
+            else document.getElementById(id).classList.add('active');
+        }
         
         let confirmAction = null;
         function showConfirm(text, action) {
@@ -826,19 +990,12 @@
             `;
         }
 
-        function updateCoinsDisplay() {
-            // Обновляет монеты в магазине и на главной
-        }
-
         function checkAchievements() {
             const firstLaunch = new Date(localStorage.getItem(K_FIRST_LAUNCH)).getTime();
-            
-            // Защита: не считаем операции, которые старше первого запуска.
-            // Также игнорируем операции, дата которых в будущем.
             const now = Date.now();
             const ops = getOps().filter(o => {
                 const t = new Date(o.date).getTime();
-                return t >= firstLaunch && t <= now + 86400000; // +1 день на всякий случай (часовые пояса)
+                return t >= firstLaunch && t <= now + 86400000;
             });
             
             let stats = {
@@ -876,7 +1033,6 @@
                 saveAch(unlocked);
                 saveCoins(getCoins() + coins);
                 if (!isTest()) {
-                    // Показываем красивый алерт при получении ачивки
                     tg.showAlert(`🏆 Достижение: ${newly[0].title}!\nНаграда: +${coins} 🪙`);
                 }
             }
@@ -892,6 +1048,7 @@
 
         // Запуск
         renderAll();
+        calcInvest();
     </script>
 </body>
 </html>
